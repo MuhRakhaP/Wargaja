@@ -10,21 +10,15 @@ import 'package:wargaja/theme/app_colors.dart';
 class ProofArea extends StatelessWidget {
   final bool isPhotoMode;
   final Uint8List? pickedBytes;
-  final bool detectionRan;
-  final bool hasDetections;
   final VoidCallback onPickGallery;
   final VoidCallback onPickCamera;
-  final VoidCallback onRunDetection;
   final VoidCallback onClearImage;
 
   const ProofArea({
     required this.isPhotoMode,
     required this.pickedBytes,
-    required this.detectionRan,
-    required this.hasDetections,
     required this.onPickGallery,
     required this.onPickCamera,
-    required this.onRunDetection,
     required this.onClearImage,
     super.key,
   });
@@ -154,44 +148,6 @@ class ProofArea extends StatelessWidget {
                   ],
                 ),
               ),
-            if (pickedBytes != null) ...[
-              const SizedBox(height: 8),
-              if (detectionRan)
-                Align(
-                  alignment: Alignment.centerLeft,
-                  child: Chip(
-                    backgroundColor: hasDetections
-                        ? Colors.green.shade50
-                        : Colors.red.shade50,
-                    label: Text(
-                      hasDetections ? 'Hasil: ASLI' : 'Hasil: PALSU',
-                      style: TextStyle(
-                        color: hasDetections ? Colors.green : Colors.red,
-                      ),
-                    ),
-                  ),
-                ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'Jika mengunggah struk BNI, klik Deteksi untuk memeriksa keaslian',
-                      style: TextStyle(color: Colors.grey[700]),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  ElevatedButton(
-                    onPressed: onRunDetection,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.primary,
-                      foregroundColor: Colors.white,
-                    ),
-                    child: const Text('Deteksi'),
-                  ),
-                ],
-              ),
-            ],
           ],
         ),
       ),

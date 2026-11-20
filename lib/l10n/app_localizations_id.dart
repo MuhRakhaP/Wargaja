@@ -560,9 +560,6 @@ class AppLocalizationsId extends AppLocalizations {
   String get helpSupport => 'Bantuan & Dukungan';
 
   @override
-  String get userGuide => 'Panduan Pengguna';
-
-  @override
   String get aboutApp => 'Tentang Aplikasi';
 
   @override

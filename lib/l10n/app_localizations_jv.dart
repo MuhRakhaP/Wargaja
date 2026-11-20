@@ -560,9 +560,6 @@ class AppLocalizationsJv extends AppLocalizations {
   String get helpSupport => 'Pitulungan & Dhukungan';
 
   @override
-  String get userGuide => 'Pandhuan Panganggo';
-
-  @override
   String get aboutApp => 'Babagan Aplikasi';
 
   @override

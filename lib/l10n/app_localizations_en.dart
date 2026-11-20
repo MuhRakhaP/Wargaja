@@ -558,9 +558,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get helpSupport => 'Help & Support';
 
   @override
-  String get userGuide => 'User Guide';
-
-  @override
   String get aboutApp => 'About App';
 
   @override

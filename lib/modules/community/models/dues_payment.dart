@@ -57,8 +57,6 @@ class DuesPayment {
       'verifiedAt': verifiedAt != null ? Timestamp.fromDate(verifiedAt!) : null,
       'verifiedBy': verifiedBy,
       'rejectionReason': rejectionReason,
-      'isAutoVerified': isAutoVerified,
-      'verificationScore': verificationScore,
     };
   }
 

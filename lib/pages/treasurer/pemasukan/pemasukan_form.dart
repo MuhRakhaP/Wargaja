@@ -1,11 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter/services.dart';
-import 'dart:math';
 import 'package:wargaja/theme/app_colors.dart';
-import 'package:wargaja/pages/treasurer/pemasukan/manual_review_page.dart';
 import 'package:wargaja/pages/treasurer/pemasukan/widgets/proof_area.dart';
-import 'package:wargaja/pages/treasurer/pemasukan/widgets/detection_result_sheet.dart';
 import 'package:wargaja/pages/treasurer/pemasukan/widgets/pemasukan_header.dart';
 import 'package:wargaja/pages/treasurer/pemasukan/widgets/form_fields_card.dart';
 import 'package:wargaja/pages/treasurer/pemasukan/widgets/notes_card.dart';
@@ -13,8 +10,6 @@ import 'package:wargaja/pages/treasurer/pemasukan/widgets/submit_button.dart';
 import 'package:wargaja/pages/treasurer/pemasukan/widgets/camera_capture.dart';
 
 enum ProofMode { photo, manual }
-
-enum DetectionState { success, warning, error }
 
 class PemasukanForm extends StatefulWidget {
   const PemasukanForm({super.key});
@@ -33,10 +28,6 @@ class _PemasukanFormState extends State<PemasukanForm> {
   final ImagePicker _picker = ImagePicker();
 
   Uint8List? _pickedBytes;
-  // fractional rects (left, top, width, height) used to draw detection boxes
-  List<List<double>> _detections = [];
-  bool _detectionRan = false;
-  DetectionState? _detectionState;
 
   @override
   void dispose() {
@@ -74,8 +65,6 @@ class _PemasukanFormState extends State<PemasukanForm> {
       }
       setState(() {
         _pickedBytes = bytes;
-        _detections = [];
-        _detectionRan = false;
       });
     } catch (e) {
       debugPrint('Error picking image: $e');
@@ -99,11 +88,8 @@ class _PemasukanFormState extends State<PemasukanForm> {
     return ProofArea(
       isPhotoMode: _proofMode == ProofMode.photo,
       pickedBytes: _pickedBytes,
-      detectionRan: _detectionRan,
-      hasDetections: _detections.isNotEmpty,
       onPickGallery: () => _pickImage(ImageSource.gallery),
       onPickCamera: _openCameraCapture,
-      onRunDetection: _runDetection,
       onClearImage: () => setState(() => _pickedBytes = null),
     );
   }
@@ -120,68 +106,11 @@ class _PemasukanFormState extends State<PemasukanForm> {
       }
       setState(() {
         _pickedBytes = bytes;
-        _detections = [];
-        _detectionRan = false;
       });
     } catch (e) {
       debugPrint('Error capturing camera image: $e');
       if (mounted) _showAppSnack('Gagal mengambil gambar: $e');
     }
-  }
-
-  Future<void> _runDetection() async {
-    if (_pickedBytes == null) {
-      if (mounted) _showAppSnack('Pilih foto terlebih dahulu');
-      return;
-    }
-    // simulate detection
-    setState(() {
-      _detections = [];
-      _detectionRan = false;
-      _detectionState = null;
-    });
-    await Future.delayed(const Duration(milliseconds: 600));
-    if (!mounted) return;
-    // low-size => unreadable
-    if (_pickedBytes!.lengthInBytes < 20 * 1024) {
-      setState(() {
-        _detectionState = DetectionState.error;
-        _detectionRan = true;
-        _detections = [];
-      });
-      _showDetectionResult();
-      return;
-    }
-    final r = Random().nextDouble();
-    if (r < 0.7) {
-      // success
-      setState(() {
-        _detectionState = DetectionState.success;
-        _detections = [
-          [0.08, 0.12, 0.5, 0.12],
-          [0.1, 0.35, 0.35, 0.08],
-          [0.6, 0.6, 0.32, 0.18],
-        ];
-        _detectionRan = true;
-      });
-    } else if (r < 0.9) {
-      // warning
-      setState(() {
-        _detectionState = DetectionState.warning;
-        _detections = [
-          [0.3, 0.2, 0.4, 0.12],
-        ];
-        _detectionRan = true;
-      });
-    } else {
-      // error
-      setState(() {
-        _detectionState = DetectionState.error;
-        _detections = [];
-        _detectionRan = true;
-      });
-    }
-    _showDetectionResult();
   }
 
   void _showAppSnack(String message) {
@@ -249,69 +178,6 @@ class _PemasukanFormState extends State<PemasukanForm> {
           SubmitButton(onPressed: _submit),
         ],
       ),
-    );
-  }
-
-  void _showDetectionResult() {
-    final stateStr = (_detectionState != null)
-        ? (_detectionState == DetectionState.success
-              ? 'success'
-              : (_detectionState == DetectionState.warning
-                    ? 'warning'
-                    : 'error'))
-        : (_detections.isNotEmpty ? 'success' : 'error');
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(12)),
-      ),
-      builder: (context) {
-        return DetectionResultSheet(
-          state: stateStr,
-          imageBytes: _pickedBytes,
-          onAccept: () {
-            Navigator.of(context).pop();
-            _submit();
-          },
-          onManualReview: () async {
-            Navigator.of(context).pop();
-            if (_pickedBytes == null) return;
-            final result = await Navigator.of(context).push<ManualReviewResult>(
-              MaterialPageRoute(
-                builder: (ctx) => ManualReviewPage(imageBytes: _pickedBytes!),
-              ),
-            );
-            if (result == ManualReviewResult.accept) {
-              _submit();
-            } else if (result == ManualReviewResult.reject) {
-              setState(() {
-                _pickedBytes = null;
-                _detections = [];
-                _detectionRan = false;
-                _detectionState = null;
-              });
-              _showAppSnack('Pemasukan ditolak');
-            }
-          },
-          onReject: () {
-            setState(() {
-              _pickedBytes = null;
-              _detections = [];
-              _detectionRan = false;
-              _detectionState = null;
-            });
-            Navigator.of(context).pop();
-            _showAppSnack('Pemasukan ditolak');
-          },
-          onReupload: () {
-            Navigator.of(context).pop();
-            _pickImage(ImageSource.gallery);
-          },
-        );
-      },
     );
   }
 }

@@ -103,7 +103,7 @@ abstract class AppLocalizations {
   /// The application title
   ///
   /// In en, this message translates to:
-  /// **'Rukunin'**
+  /// **'Wargaja'**
   String get appTitle;
 
   /// A greeting message
@@ -115,7 +115,7 @@ abstract class AppLocalizations {
   /// Welcome message
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Rukunin'**
+  /// **'Welcome to Wargaja'**
   String get welcome;
 
   /// No description provided for @home.
@@ -373,7 +373,7 @@ abstract class AppLocalizations {
   /// No description provided for @signUpSubtitle.
   ///
   /// In en, this message translates to:
-  /// **'Create a new account to use\nthe Rukunin application'**
+  /// **'Create a new account to use\nthe Wargaja application'**
   String get signUpSubtitle;
 
   /// No description provided for @fullName.
@@ -553,7 +553,7 @@ abstract class AppLocalizations {
   /// No description provided for @welcomeToRukunin.
   ///
   /// In en, this message translates to:
-  /// **'Welcome to Rukunin!'**
+  /// **'Welcome to Wargaja!'**
   String get welcomeToRukunin;
 
   /// No description provided for @onboardingWelcomeDesc.
@@ -1161,12 +1161,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Help & Support'**
   String get helpSupport;
-
-  /// No description provided for @userGuide.
-  ///
-  /// In en, this message translates to:
-  /// **'User Guide'**
-  String get userGuide;
 
   /// No description provided for @aboutApp.
   ///

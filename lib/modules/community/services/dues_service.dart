@@ -35,8 +35,6 @@ class DuesService {
         receiptImageUrl: '',
         status: PaymentStatus.pending,
         createdAt: DateTime.now(),
-        isAutoVerified: false,
-        verificationScore: null,
       );
 
       final docRef = await _firestore

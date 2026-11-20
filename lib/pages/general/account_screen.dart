@@ -479,19 +479,9 @@ class _AccountScreenState extends State<AccountScreen> {
                     onTap: () => _showComingSoonSnackBar(l10n.helpFeature),
                   ),
                   SettingItem(
-                    icon: Icons.book_outlined,
-                    title: l10n.userGuide,
-                    onTap: () => context.push('/user-guides'),
-                  ),
-                  SettingItem(
                     icon: Icons.info_outline,
                     title: l10n.aboutApp,
                     onTap: () => AboutAppDialog.show(context),
-                  ),
-                  SettingItem(
-                    icon: Icons.auto_awesome,
-                    title: 'ML Inference (testing feature)',
-                    onTap: () => context.push('/ml-inference-test'),
                   ),
                   const SizedBox(height: 24),
                   SizedBox(

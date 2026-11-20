@@ -19,7 +19,6 @@ Legenda status:
 | Iuran warga: lihat tagihan & riwayat pembayaran | warga, sekretaris, bendahara | `lib/modules/community/services/dues_service.dart` (koleksi Firestore `dues_payments`, `getUserPayments`) · `pages/community/dues_screen.dart` |
 | Unggah bukti transfer iuran | warga | `dues_service.dart` → `submitPaymentWithFile` (Firebase Storage `receipts/...`, status `pending`) · `payment_confirmation_screen.dart` |
 | Verifikasi/tolak pembayaran oleh bendahara | bendahara | `dues_service.dart` → `verifyPayment` / `rejectPayment` · `pages/treasurer/data_iuran_page.dart`, `data_iuran_detail.dart` |
-| Bantuan penandaan bukti pembayaran mencurigakan | bendahara | `lib/services/ml_firebase_service.dart` → `detectFakeReceipt` (endpoint Cloud Run) dipanggil di `data_iuran_detail.dart`; pemeriksaan sisi klien: `payment_confirmation_screen.dart` + `lib/utils/metrics/ssim_metric.dart` |
 | Pengajuan surat & dokumen (kirim + lihat riwayat) | warga, sekretaris | `lib/modules/community/services/document_service.dart` → `createDocumentRequest` / `getUserDocumentRequests` (koleksi Firestore `document_requests`, lampiran via `StorageService`) · `document_request_form_screen.dart`, `documents_screen.dart` |
 | Kegiatan warga: lihat, buat, ikut/keluar | semua peran | `lib/modules/activities/services/activity_service.dart` (koleksi `activities`: stream, `createEvent`, `updateEvent`, `deleteEvent`, `joinEvent`, `leaveEvent`) · `activity_screen.dart`, `pages/rt/activities/activities_screen.dart` |
 | Pasar warga: toko, produk, keranjang, pesanan | semua peran | `modules/marketplace/services/product_service.dart` (`marketplace_products`), `shop_service.dart` (`marketplace_shops`), `cart_service.dart` (`user_carts`), `order_service.dart` (`orders`) |
@@ -66,7 +65,7 @@ Referensi koleksi Firestore yang dipakai kode: `users`, `activities`, `marketpla
 
 | Klaim | Kenapa tidak boleh |
 |---|---|
-| Pembayaran otomatis / payment gateway | Tidak ada integrasi gateway apa pun (pencarian nama gateway: midtrans, xendit, tripay, duitku, stripe, gopay, ovo, shopeepay → tidak ada). Alurnya unggah bukti + verifikasi manusia (`isAutoVerified: false`). |
+| Pembayaran otomatis / payment gateway | Tidak ada integrasi gateway apa pun (pencarian nama gateway: midtrans, xendit, tripay, duitku, stripe, gopay, ovo, shopeepay → tidak ada). Alurnya unggah bukti + verifikasi manual oleh bendahara. |
 | Verifikasi otomatis | Hanya komentar; statusnya tetap menunggu verifikasi pengurus. |
 | Notifikasi push ke ponsel warga | Hanya notifikasi lokal terjadwal di perangkat; `firebase_messaging` tidak ada di `pubspec.yaml`. |
 | Enkripsi, sertifikasi, cadangan data, jaminan keamanan | Tidak dapat diverifikasi. Tidak ada berkas aturan keamanan server. |
@@ -74,8 +73,8 @@ Referensi koleksi Firestore yang dipakai kode: `users`, `activities`, `marketpla
 | Data warga dikelola penuh oleh pengurus | Layar pengelolaan data warga masih memakai data dummy (bagian 2). |
 | Melihat daftar warga / kontak darurat / riwayat pembayaran / kwitansi digital | Keempatnya tautan mati tanpa rute. |
 | Login dengan sidik jari | Sidik jari/wajah hanyalah pengunci aplikasi di perangkat, bukan cara masuk ke akun. |
-| Deteksi bukti palsu sebagai "AI yang selalu benar" | Yang ada: satu endpoint eksternal + pemeriksaan kemiripan gambar di ponsel. Tidak ada angka akurasi yang terukur di repositori. |
-| Aplikasi berjalan penuh di iPhone | Inferensi model hanya diimplementasikan untuk Android; tidak ada implementasi di `ios/`. |
+| Deteksi bukti palsu dengan AI | Fitur inferensi ML sudah dihapus dari aplikasi. Verifikasi bukti transfer dilakukan manual oleh bendahara. |
+| Aplikasi berjalan penuh di iPhone | Widget beranda hanya diimplementasikan untuk Android; tidak ada implementasi di `ios/`. |
 
 ---
 
@@ -85,10 +84,10 @@ Referensi koleksi Firestore yang dipakai kode: `users`, `activities`, `marketpla
 |---|---|
 | "Community finances and payments" | Pencatatan + unggah bukti + verifikasi pengurus. Tidak ada pembayaran daring. |
 | "Firebase ... notifications" | Hanya notifikasi lokal di perangkat. Tidak ada push/FCM. |
-| "Google Cloud Platform + Vertex AI ... custom ML model ... fake receipt" | Sebagian benar: inferensi di perangkat (Android) + endpoint Cloud Run untuk deteksi bukti + Firebase Functions. Detail "Vertex AI" tidak terlihat di repositori (tidak ada berkas fungsi/infrastruktur). |
+| "Google Cloud Platform + Vertex AI ... custom ML model ... fake receipt" | Tidak benar: inferensi ML dan endpoint deteksi bukti sudah dihapus dari repositori. Tidak ada integrasi Vertex AI maupun Cloud Run. Verifikasi bukti dilakukan manual oleh bendahara. |
 | "manage administrative documents" | Pengajuan warga nyata (Firestore). Verifikasi di sisi pengurus masih memakai repositori contoh, jadi belum tersambung. |
 | "events, meetings, and announcements" | Kegiatan nyata (Firestore). Pengumuman RT dan rapat masih data contoh. |
-| "Android, iOS, and website" | Model ML dan widget beranda hanya Android. |
+| "Android, iOS, and website" | Widget beranda hanya Android; dukungan iOS/web perlu diverifikasi terpisah. |
 
 ---
 
@@ -162,8 +161,8 @@ Ada satu berkas deck lain di folder `presentation/` bernama `Presentasi Sosialis
 | Slide di deck eksternal | Klaim | Kenapa salah / tidak boleh |
 |---|---|---|
 | 1 | "transparansi keuangan" sebagai janji utama | Transparansi keuangan masih memakai data contoh (`finance_transparency_section.dart` memakai `_getIncomes()`/`_getExpenses()` lokal). |
-| 3 | "Dapat diakses melalui Smartphone Android & iOS" | Inferensi model dan widget beranda hanya Android; tidak ada implementasi iOS (tidak ada berkas ONNX di `ios/`). |
-| 3 | "Pencatatan iuran real-time & otomatis" | Tidak ada pencatatan otomatis. Bukti transfer diunggah, lalu diverifikasi manusia (status `pending`, `isAutoVerified: false`). |
+| 3 | "Dapat diakses melalui Smartphone Android & iOS" | Widget beranda hanya Android; tidak ada implementasi iOS untuk widget tersebut. |
+| 3 | "Pencatatan iuran real-time & otomatis" | Tidak ada pencatatan otomatis. Bukti transfer diunggah, lalu diverifikasi manual oleh bendahara (status `pending`). |
 | 3 | "Laporan keuangan terbuka untuk seluruh warga" | Layar transparansi keuangan masih data statis, bukan laporan nyata. |
 | 4 | "notifikasi pengingat iuran bulanan" | Notifikasi yang ada hanya pengingat kegiatan di perangkat (`notification_service.dart`). Tidak ada pengingat iuran otomatis. |
 | 4 | "Setiap transaksi tercatat otomatis ... sebagai bukti sah" | Pencatatan dilakukan setelah pengurus memverifikasi; "bukti sah" adalah klaim hukum yang tidak bisa dibuktikan aplikasi. |
