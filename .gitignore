@@ -3,6 +3,12 @@
 
 # Local secrets (never commit)
 opencode.json.bak
+service-account.json
+service-account*.json
+
+# Node (for local helper scripts)
+node_modules/
+package-lock.json
 
 # Miscellaneous
 *.class

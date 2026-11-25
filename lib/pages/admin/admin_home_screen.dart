@@ -64,6 +64,11 @@ class AdminHomeScreen extends StatelessWidget {
             onTap: () => context.push('/admin/role'),
           ),
           MenuItem(
+            label: 'Pengurus RT/RW',
+            icon: Icons.badge_rounded,
+            onTap: () => context.push('/admin/pengurus-assignments'),
+          ),
+          MenuItem(
             label: 'Permintaan Akun',
             icon: Icons.person_add_rounded,
             onTap: () => context.push('/admin/account-requests'),

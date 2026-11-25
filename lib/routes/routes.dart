@@ -11,6 +11,8 @@ import 'package:wargaja/routes/admin_routes.dart';
 import 'package:wargaja/routes/resident_routes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:wargaja/modules/notification/pages/notification_screen.dart';
+import 'package:wargaja/pages/general/coming_soon_screen.dart';
+import 'package:wargaja/pages/general/account_screen.dart';
 
 final router = GoRouter(
   debugLogDiagnostics: true,
@@ -55,8 +57,7 @@ final router = GoRouter(
 
     // If user is logged in, onboarding completed, and on auth routes, redirect to role-based home
     if (user != null && isAuthRoute) {
-      final role = await RoleBasedNavigator.getUserRole(user.uid);
-      return RoleBasedNavigator.getRouteByRole(role);
+      return await RoleBasedNavigator.resolveRouteForUser(user.uid);
     }
 
     return null;
@@ -85,6 +86,16 @@ final router = GoRouter(
 
     // Resident routes
     ...residentRoutes,
+
+    // Security (placeholder)
+    GoRoute(
+      path: '/security',
+      builder: (context, state) => const ComingSoonScreen(featureName: 'Security'),
+    ),
+    GoRoute(
+      path: '/security/account',
+      builder: (context, state) => const AccountScreen(),
+    ),
 
     // Notification route (accessible by all authenticated users)
     GoRoute(

@@ -1,0 +1,29 @@
+{
+  "name": "wargaja",
+  "version": "1.0.0",
+  "description": "![Project banner](docs/img/banner.png)",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs",
+    "lib": "lib",
+    "test": "test"
+  },
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MuhRakhaP/Wargaja.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/MuhRakhaP/Wargaja/issues"
+  },
+  "homepage": "https://github.com/MuhRakhaP/Wargaja#readme",
+  "dependencies": {
+    "firebase-admin": "^14.5.1"
+  }
+}
