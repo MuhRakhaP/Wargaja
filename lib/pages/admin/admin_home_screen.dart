@@ -1,13 +1,64 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/models/menu_item.dart';
 import 'package:wargaja/theme/app_colors.dart';
+import 'package:wargaja/widgets/menu_tabs_section.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 import 'package:wargaja/widgets/welcome_role_card.dart';
-import 'package:wargaja/widgets/menu_tabs_section.dart';
-import 'package:wargaja/models/menu_item.dart';
 
-class AdminHomeScreen extends StatelessWidget {
+class AdminHomeScreen extends StatefulWidget {
   const AdminHomeScreen({super.key});
+
+  @override
+  State<AdminHomeScreen> createState() => _AdminHomeScreenState();
+}
+
+class _AdminHomeScreenState extends State<AdminHomeScreen> {
+  int _totalWarga = 0;
+  int _pendingCount = 0;
+  int _kegiatanCount = 0;
+  bool _loadingStats = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadStats();
+  }
+
+  Future<void> _loadStats() async {
+    setState(() => _loadingStats = true);
+    try {
+      final usersSnap = await FirebaseFirestore.instance.collection('users').get();
+      int warga = 0;
+      int pending = 0;
+      for (final doc in usersSnap.docs) {
+        final data = doc.data();
+        final role = (data['role'] ?? 'resident').toString();
+        if (role == 'resident') warga++;
+        if (data['onboardingCompleted'] == false) pending++;
+      }
+      // Try to count activities if collection exists
+      int kegiatan = 0;
+      try {
+        final actSnap = await FirebaseFirestore.instance.collection('activities').get();
+        kegiatan = actSnap.docs.length;
+      } catch (_) {
+        kegiatan = 0;
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _totalWarga = warga;
+        _pendingCount = pending;
+        _kegiatanCount = kegiatan;
+        _loadingStats = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _loadingStats = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -77,7 +128,6 @@ class AdminHomeScreen extends StatelessWidget {
             label: 'Permintaan Akun',
             icon: Icons.person_add_rounded,
             onTap: () => context.push('/admin/account-requests'),
-            badge: '5',
           ),
           MenuItem(
             label: 'Data Warga',
@@ -126,13 +176,11 @@ class AdminHomeScreen extends StatelessWidget {
             label: 'Persetujuan Pengumuman',
             icon: Icons.campaign_rounded,
             onTap: () => context.push('/admin/pengumuman'),
-            badge: '3',
           ),
           MenuItem(
             label: 'Persetujuan Kegiatan',
             icon: Icons.event_rounded,
             onTap: () => context.push('/admin/kegiatan'),
-            badge: '2',
           ),
           MenuItem(
             label: 'Kelola Laporan',
@@ -176,11 +224,14 @@ class AdminHomeScreen extends StatelessWidget {
   }
 
   Widget _compactStats(BuildContext context) {
+    final wargaText = _loadingStats ? '...' : '$_totalWarga';
+    final pendingText = _loadingStats ? '...' : '$_pendingCount';
+    final kegiatanText = _loadingStats ? '...' : '$_kegiatanCount';
     return Row(
       children: [
         Expanded(
           child: _compactStatCard(
-            '1,234',
+            wargaText,
             'Warga',
             Icons.people_rounded,
             AppColors.primary,
@@ -189,7 +240,7 @@ class AdminHomeScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _compactStatCard(
-            '12',
+            pendingText,
             'Pending',
             Icons.pending_actions_rounded,
             AppColors.warning,
@@ -198,7 +249,7 @@ class AdminHomeScreen extends StatelessWidget {
         const SizedBox(width: 10),
         Expanded(
           child: _compactStatCard(
-            '8',
+            kegiatanText,
             'Kegiatan',
             Icons.event_rounded,
             AppColors.success,
@@ -220,13 +271,6 @@ class AdminHomeScreen extends StatelessWidget {
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
       ),
       child: Column(
         children: [
@@ -249,8 +293,6 @@ class AdminHomeScreen extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
             textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
           ),
         ],
       ),
@@ -265,7 +307,7 @@ class AdminHomeScreen extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             const Text(
-              'Aktivitas Terbaru',
+              'Aktivitas Terkini',
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
@@ -273,7 +315,7 @@ class AdminHomeScreen extends StatelessWidget {
               ),
             ),
             TextButton(
-              onPressed: () {},
+              onPressed: () => context.push('/admin/activity-logs'),
               style: TextButton.styleFrom(
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(50, 30),
@@ -281,99 +323,28 @@ class AdminHomeScreen extends StatelessWidget {
               ),
               child: const Text(
                 'Lihat Semua',
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],
         ),
         const SizedBox(height: 12),
-        _compactActivityItem(
-          'Warga baru: Budi Santoso terdaftar',
-          '5 menit',
-          Icons.person_add_rounded,
-          AppColors.success,
-        ),
-        const SizedBox(height: 8),
-        _compactActivityItem(
-          'Laporan baru: Kerusakan jalan Gang 5',
-          '15 menit',
-          Icons.report_rounded,
-          AppColors.warning,
-        ),
-        const SizedBox(height: 8),
-        _compactActivityItem(
-          'Kegiatan baru menunggu persetujuan',
-          '1 jam',
-          Icons.event_rounded,
-          AppColors.primary,
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Text(
+            'Data aktivitas akan dimuat dari log (belum dihubungkan).',
+            style: TextStyle(fontSize: 13, color: AppColors.textSecondary),
+          ),
         ),
       ],
-    );
-  }
-
-  Widget _compactActivityItem(
-    String title,
-    String time,
-    IconData icon,
-    Color color,
-  ) {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(icon, color: color, size: 18),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  time,
-                  style: const TextStyle(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(
-            Icons.arrow_forward_ios_rounded,
-            size: 12,
-            color: Colors.grey[400],
-          ),
-        ],
-      ),
     );
   }
 }
