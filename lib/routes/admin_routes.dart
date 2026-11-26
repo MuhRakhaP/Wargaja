@@ -17,6 +17,7 @@ import 'package:wargaja/pages/admin/marketplace/marketplace_edit_page.dart';
 import 'package:wargaja/pages/admin/administrasi/akun_admin_list_page.dart';
 import 'package:wargaja/pages/admin/administrasi/akun_admin_edit_page.dart';
 import 'package:wargaja/pages/admin/administrasi/role_management_page.dart';
+import 'package:wargaja/pages/admin/administrasi/role_user_page.dart';
 import 'package:wargaja/pages/admin/pengurus/pengurus_assignment_list_page.dart';
 import 'package:wargaja/pages/admin/activities/admin_activities_screen.dart';
 import 'package:wargaja/pages/admin/activities/admin_activity_detail_screen.dart';
@@ -216,6 +217,11 @@ final adminRoutes = [
     path: '/admin/role',
     name: 'admin-role',
     builder: (context, state) => const RoleManagementPage(),
+  ),
+  GoRoute(
+    path: '/admin/role-users',
+    name: 'admin-role-users',
+    builder: (context, state) => const RoleUserPage(),
   ),
   GoRoute(
     path: '/admin/pengurus-assignments',

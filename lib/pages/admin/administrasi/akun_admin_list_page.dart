@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wargaja/theme/app_colors.dart';
@@ -11,147 +12,134 @@ class AkunAdminListPage extends StatefulWidget {
 }
 
 class _AkunAdminListPageState extends State<AkunAdminListPage> {
-  String selectedRole = 'Semua';
   String searchQuery = '';
 
-  final List<String> roleFilters = [
-    'Semua',
-    'Admin Sistem',
-    'Ketua RT',
-    'Ketua RW',
-    'Bendahara',
-    'Sekretaris',
+  static const List<String> _roleOptions = <String>[
+    'admin',
+    'ketua_rt',
+    'ketua_rw',
+    'secretary',
+    'treasurer',
+    'security',
+    'resident',
   ];
 
-  final List<Map<String, dynamic>> admins = [
-    {
-      'id': '1',
-      'name': 'Ahmad Wijaya',
-      'email': 'ahmad.wijaya@rukunin.id',
-      'phone': '081234567890',
-      'role': 'Admin Sistem',
-      'roleColor': Colors.red,
-      'roleIcon': Icons.admin_panel_settings,
-      'status': 'Aktif',
-      'joinDate': '15 Jan 2024',
-      'lastLogin': '2 jam lalu',
-      'avatar': 'AW',
-    },
-    {
-      'id': '2',
-      'name': 'Siti Nurhaliza',
-      'email': 'siti.nurhaliza@rukunin.id',
-      'phone': '081234567891',
-      'role': 'Admin Sistem',
-      'roleColor': Colors.red,
-      'roleIcon': Icons.admin_panel_settings,
-      'status': 'Aktif',
-      'joinDate': '20 Jan 2024',
-      'lastLogin': '5 jam lalu',
-      'avatar': 'SN',
-    },
-    {
-      'id': '3',
-      'name': 'Budi Santoso',
-      'email': 'budi.santoso@rukunin.id',
-      'phone': '081234567892',
-      'role': 'Ketua RT',
-      'roleColor': Colors.blue,
-      'roleIcon': Icons.supervised_user_circle,
-      'status': 'Aktif',
-      'joinDate': '01 Feb 2024',
-      'lastLogin': '1 hari lalu',
-      'avatar': 'BS',
-    },
-    {
-      'id': '4',
-      'name': 'Dewi Lestari',
-      'email': 'dewi.lestari@rukunin.id',
-      'phone': '081234567893',
-      'role': 'Ketua RT',
-      'roleColor': Colors.blue,
-      'roleIcon': Icons.supervised_user_circle,
-      'status': 'Aktif',
-      'joinDate': '05 Feb 2024',
-      'lastLogin': '3 jam lalu',
-      'avatar': 'DL',
-    },
-    {
-      'id': '5',
-      'name': 'Eko Prasetyo',
-      'email': 'eko.prasetyo@rukunin.id',
-      'phone': '081234567894',
-      'role': 'Ketua RW',
-      'roleColor': Colors.purple,
-      'roleIcon': Icons.account_balance,
-      'status': 'Aktif',
-      'joinDate': '10 Feb 2024',
-      'lastLogin': '1 jam lalu',
-      'avatar': 'EP',
-    },
-    {
-      'id': '6',
-      'name': 'Fatimah Zahra',
-      'email': 'fatimah.zahra@rukunin.id',
-      'phone': '081234567895',
-      'role': 'Bendahara',
-      'roleColor': Colors.green,
-      'roleIcon': Icons.account_balance_wallet,
-      'status': 'Aktif',
-      'joinDate': '15 Feb 2024',
-      'lastLogin': '30 menit lalu',
-      'avatar': 'FZ',
-    },
-    {
-      'id': '7',
-      'name': 'Gunawan Wijaya',
-      'email': 'gunawan.wijaya@rukunin.id',
-      'phone': '081234567896',
-      'role': 'Bendahara',
-      'roleColor': Colors.green,
-      'roleIcon': Icons.account_balance_wallet,
-      'status': 'Aktif',
-      'joinDate': '20 Feb 2024',
-      'lastLogin': '2 hari lalu',
-      'avatar': 'GW',
-    },
-    {
-      'id': '8',
-      'name': 'Hana Permata',
-      'email': 'hana.permata@rukunin.id',
-      'phone': '081234567897',
-      'role': 'Sekretaris',
-      'roleColor': Colors.orange,
-      'roleIcon': Icons.description,
-      'status': 'Aktif',
-      'joinDate': '25 Feb 2024',
-      'lastLogin': '4 jam lalu',
-      'avatar': 'HP',
-    },
-    {
-      'id': '9',
-      'name': 'Irfan Hakim',
-      'email': 'irfan.hakim@rukunin.id',
-      'phone': '081234567898',
-      'role': 'Sekretaris',
-      'roleColor': Colors.orange,
-      'roleIcon': Icons.description,
-      'status': 'Nonaktif',
-      'joinDate': '01 Mar 2024',
-      'lastLogin': '1 minggu lalu',
-      'avatar': 'IH',
-    },
-  ];
+  String _roleLabel(String role) {
+    switch (role) {
+      case 'admin':
+        return 'Admin';
+      case 'ketua_rt':
+        return 'Ketua RT';
+      case 'ketua_rw':
+        return 'Ketua RW';
+      case 'secretary':
+        return 'Sekretaris';
+      case 'treasurer':
+        return 'Bendahara';
+      case 'security':
+        return 'Security';
+      case 'resident':
+        return 'Warga';
+      default:
+        return role;
+    }
+  }
 
-  List<Map<String, dynamic>> get filteredAdmins {
-    return admins.where((admin) {
-      final matchesRole =
-          selectedRole == 'Semua' || admin['role'] == selectedRole;
-      final matchesSearch =
-          admin['name'].toLowerCase().contains(searchQuery.toLowerCase()) ||
-          admin['email'].toLowerCase().contains(searchQuery.toLowerCase());
-      return matchesRole && matchesSearch;
-    }).toList();
+  String _initials(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed.split(RegExp(r'\s+'));
+    if (parts.length == 1) {
+      return parts.first.substring(0, parts.first.length >= 2 ? 2 : 1).toUpperCase();
+    }
+    return (parts[0].isNotEmpty ? parts[0][0] : '') +
+        (parts[1].isNotEmpty ? parts[1][0] : '');
+  }
+
+  Future<void> _changeRole(
+    BuildContext context, {
+    required String docId,
+    required String currentRole,
+    required String displayName,
+  }) async {
+    String selectedRole = _roleOptions.contains(currentRole) ? currentRole : 'resident';
+
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Text('Ubah Role'),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    displayName.isNotEmpty ? displayName : docId,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    value: selectedRole,
+                    decoration: const InputDecoration(
+                      labelText: 'Role',
+                      border: OutlineInputBorder(),
+                    ),
+                    items: _roleOptions
+                        .map(
+                          (r) => DropdownMenuItem<String>(
+                            value: r,
+                            child: Text(_roleLabel(r)),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setDialogState(() {
+                        selectedRole = v;
+                      });
+                    },
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Batal'),
+                ),
+                ElevatedButton(
+                  onPressed: () => Navigator.pop(ctx, selectedRole),
+                  child: const Text('Simpan'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    if (result == null) return;
+
+    try {
+      await FirebaseFirestore.instance.collection('users').doc(docId).set(
+        <String, dynamic>{
+          'role': result,
+          'updatedAt': FieldValue.serverTimestamp(),
+        },
+        SetOptions(merge: true),
+      );
+
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Role berhasil diperbarui.')),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Gagal memperbarui role: $e')),
+      );
+    }
   }
 
   @override
@@ -211,7 +199,7 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Manajemen akun administrator sistem',
+                            'Manajemen akun pengguna (role)',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 13,
@@ -237,7 +225,7 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                       });
                     },
                     decoration: InputDecoration(
-                      hintText: 'Cari nama atau email admin...',
+                      hintText: 'Cari nama atau email...',
                       prefixIcon: const Icon(Icons.search),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(12),
@@ -252,50 +240,46 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
             ),
           ),
 
-          // Filter Role
-          Container(
-            height: 56,
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: ListView.builder(
-              scrollDirection: Axis.horizontal,
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              itemCount: roleFilters.length,
-              itemBuilder: (context, index) {
-                final role = roleFilters[index];
-                final isSelected = selectedRole == role;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: FilterChip(
-                    selected: isSelected,
-                    label: Text(role),
-                    onSelected: (selected) {
-                      setState(() {
-                        selectedRole = role;
-                      });
-                    },
-                    backgroundColor: Colors.white,
-                    selectedColor: AppColors.primary.withOpacity(0.2),
-                    checkmarkColor: AppColors.primary,
-                    labelStyle: TextStyle(
-                      color: isSelected ? AppColors.primary : Colors.black87,
-                      fontWeight: isSelected
-                          ? FontWeight.w600
-                          : FontWeight.w500,
-                      fontSize: 13,
-                    ),
-                    side: BorderSide(
-                      color: isSelected ? AppColors.primary : Colors.grey[300]!,
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-
-          // List Admin
+          // List Users from Firestore
           Expanded(
-            child: filteredAdmins.isEmpty
-                ? Center(
+            child: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: FirebaseFirestore.instance
+                  .collection('users')
+                  .orderBy('name')
+                  .snapshots(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: Text(
+                        'Gagal memuat data pengguna: ${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
+                final docs = snapshot.data?.docs ?? [];
+
+                // Client-side search filter
+                final filtered = docs.where((doc) {
+                  final data = doc.data();
+                  final name = (data['name'] ?? data['displayName'] ?? '')
+                      .toString()
+                      .toLowerCase();
+                  final email = (data['email'] ?? '').toString().toLowerCase();
+                  final q = searchQuery.toLowerCase().trim();
+                  if (q.isEmpty) return true;
+                  return name.contains(q) || email.contains(q);
+                }).toList();
+
+                if (filtered.isEmpty) {
+                  return Center(
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -306,7 +290,7 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Tidak ada admin ditemukan',
+                          'Tidak ada pengguna ditemukan',
                           style: TextStyle(
                             fontSize: 16,
                             color: Colors.grey[600],
@@ -315,22 +299,47 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                         ),
                       ],
                     ),
-                  )
-                : ListView.builder(
-                    padding: const EdgeInsets.all(20),
-                    itemCount: filteredAdmins.length,
-                    itemBuilder: (context, index) {
-                      final admin = filteredAdmins[index];
-                      return _buildAdminCard(context, admin);
-                    },
-                  ),
+                  );
+                }
+
+                return ListView.builder(
+                  padding: const EdgeInsets.all(20),
+                  itemCount: filtered.length,
+                  itemBuilder: (context, index) {
+                    final doc = filtered[index];
+                    final data = doc.data();
+                    final name = (data['name'] ?? data['displayName'] ?? '').toString();
+                    final email = (data['email'] ?? '').toString();
+                    final role = (data['role'] ?? 'resident').toString();
+                    final displayName =
+                        name.isNotEmpty ? name : (email.isNotEmpty ? email : doc.id);
+
+                    return _buildUserCard(
+                      context,
+                      docId: doc.id,
+                      displayName: displayName,
+                      email: email,
+                      role: role,
+                    );
+                  },
+                );
+              },
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildAdminCard(BuildContext context, Map<String, dynamic> admin) {
+  Widget _buildUserCard(
+    BuildContext context, {
+    required String docId,
+    required String displayName,
+    required String email,
+    required String role,
+  }) {
+    final initials = _initials(displayName);
+
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
@@ -346,7 +355,12 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
         ],
       ),
       child: InkWell(
-        onTap: () => context.push('/admin/akun/edit?id=${admin['id']}'),
+        onTap: () => _changeRole(
+          context,
+          docId: docId,
+          currentRole: role,
+          displayName: displayName,
+        ),
         borderRadius: BorderRadius.circular(16),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -355,11 +369,11 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
               // Avatar
               CircleAvatar(
                 radius: 28,
-                backgroundColor: admin['roleColor'].withOpacity(0.1),
+                backgroundColor: AppColors.primary.withOpacity(0.1),
                 child: Text(
-                  admin['avatar'],
-                  style: TextStyle(
-                    color: admin['roleColor'],
+                  initials,
+                  style: const TextStyle(
+                    color: AppColors.primary,
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
                   ),
@@ -372,60 +386,22 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            admin['name'],
-                            style: const TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w700,
-                              color: Colors.black,
-                            ),
-                          ),
-                        ),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 8,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: admin['status'] == 'Aktif'
-                                ? Colors.green.withOpacity(0.1)
-                                : Colors.red.withOpacity(0.1),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            admin['status'],
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w600,
-                              color: admin['status'] == 'Aktif'
-                                  ? Colors.green
-                                  : Colors.red,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      displayName,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.black,
+                      ),
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        Icon(
-                          admin['roleIcon'],
-                          size: 14,
-                          color: admin['roleColor'],
-                        ),
-                        const SizedBox(width: 4),
-                        Text(
-                          admin['role'],
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: admin['roleColor'],
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
+                    Text(
+                      _roleLabel(role),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                     const SizedBox(height: 6),
                     Row(
@@ -438,7 +414,7 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                         const SizedBox(width: 4),
                         Expanded(
                           child: Text(
-                            admin['email'],
+                            email.isNotEmpty ? email : '-',
                             style: TextStyle(
                               fontSize: 11,
                               color: Colors.grey[600],
@@ -452,16 +428,19 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
                     Row(
                       children: [
                         Icon(
-                          Icons.access_time,
+                          Icons.badge_outlined,
                           size: 12,
                           color: Colors.grey[500],
                         ),
                         const SizedBox(width: 4),
-                        Text(
-                          'Login terakhir: ${admin['lastLogin']}',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey[600],
+                        Expanded(
+                          child: Text(
+                            'UID: $docId',
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey[600],
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
                       ],
@@ -471,7 +450,17 @@ class _AkunAdminListPageState extends State<AkunAdminListPage> {
               ),
 
               const SizedBox(width: 8),
-              Icon(Icons.arrow_forward_ios, size: 16, color: Colors.grey[400]),
+              IconButton(
+                tooltip: 'Ubah role',
+                icon: const Icon(Icons.edit, size: 20),
+                color: Colors.grey[700],
+                onPressed: () => _changeRole(
+                  context,
+                  docId: docId,
+                  currentRole: role,
+                  displayName: displayName,
+                ),
+              ),
             ],
           ),
         ),

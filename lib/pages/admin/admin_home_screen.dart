@@ -64,6 +64,11 @@ class AdminHomeScreen extends StatelessWidget {
             onTap: () => context.push('/admin/role'),
           ),
           MenuItem(
+            label: 'Kelola Role Pengguna',
+            icon: Icons.manage_search_rounded,
+            onTap: () => context.push('/admin/role-users'),
+          ),
+          MenuItem(
             label: 'Pengurus RT/RW',
             icon: Icons.badge_rounded,
             onTap: () => context.push('/admin/pengurus-assignments'),
