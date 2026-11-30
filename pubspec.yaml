@@ -48,6 +48,7 @@ dependencies:
   http: ^1.6.0
   flutter_local_notifications: ^18.0.1
   timezone: ^0.9.4
+  mobile_scanner: ^5.2.3
 dev_dependencies:
   integration_test:
     sdk: flutter

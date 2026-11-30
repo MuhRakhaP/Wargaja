@@ -11,8 +11,8 @@ import 'package:wargaja/routes/admin_routes.dart';
 import 'package:wargaja/routes/resident_routes.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:wargaja/modules/notification/pages/notification_screen.dart';
-import 'package:wargaja/pages/general/coming_soon_screen.dart';
 import 'package:wargaja/pages/general/account_screen.dart';
+import 'package:wargaja/pages/security/security_home_screen.dart';
 
 final router = GoRouter(
   debugLogDiagnostics: true,
@@ -87,10 +87,10 @@ final router = GoRouter(
     // Resident routes
     ...residentRoutes,
 
-    // Security (placeholder)
+    // Security
     GoRoute(
       path: '/security',
-      builder: (context, state) => const ComingSoonScreen(featureName: 'Security'),
+      builder: (context, state) => const SecurityHomeScreen(),
     ),
     GoRoute(
       path: '/security/account',

@@ -161,6 +161,11 @@ class ResidentHomeScreen extends StatelessWidget {
             icon: Icons.contact_phone_rounded,
             onTap: () => context.push('/resident/emergency-contacts'),
           ),
+          MenuItem(
+            label: 'Riwayat Patroli',
+            icon: Icons.shield_outlined,
+            onTap: () => context.push('/resident/patrol-history'),
+          ),
         ],
       ),
     ];

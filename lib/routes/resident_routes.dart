@@ -30,6 +30,7 @@ import 'package:wargaja/pages/resident/digital_receipts_screen.dart';
 import 'package:wargaja/pages/resident/residents_directory_screen.dart';
 import 'package:wargaja/pages/resident/emergency_contacts_screen.dart';
 import 'package:wargaja/pages/rt/announcements/announcements_screen.dart';
+import 'package:wargaja/pages/resident/patrol_history_screen.dart';
 
 final residentRoutes = [
   // Main routes with bottom navigation
@@ -257,5 +258,10 @@ final residentRoutes = [
       final announcement = state.extra as Map<String, dynamic>;
       return AnnouncementDetailScreen(announcement: announcement);
     },
+  ),
+  GoRoute(
+    path: '/resident/patrol-history',
+    name: 'resident-patrol-history',
+    builder: (context, state) => const PatrolHistoryScreen(),
   ),
 ];

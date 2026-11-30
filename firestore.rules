@@ -15,6 +15,21 @@ service cloud.firestore {
         && request.auth.uid == request.resource.data.userId;
     }
 
+
+    // Patrol check-ins (security QR scans)
+    match /patrol_checkins/{checkinId} {
+      allow read: if request.auth != null;
+
+      allow create: if request.auth != null
+        && request.resource.data.scannedByUid == request.auth.uid
+        && (
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'security'
+          || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin'
+        );
+
+      allow update, delete: if false;
+    }
+
     // Remaining collections: authenticated users only.
     match /{document=**} {
       allow read: if request.auth != null;
