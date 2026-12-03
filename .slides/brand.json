@@ -1,32 +1,26 @@
 {
   "fidelity": "brand",
-  "template": null,
+  "template": "template.pptx",
   "fonts": {
     "heading": "Segoe UI",
     "body": "Segoe UI"
   },
   "colours": {
-    "ink": "#232323",
-    "paper": "#FAF6EF",
-    "accent": "#E1621B",
-    "muted": "#6E655C",
-    "charcoal": "#232323",
-    "offwhite": "#FAF6EF",
-    "white": "#FFFFFF",
-    "warmorange": "#E1621B",
-    "orangeDeep": "#B24A12"
+    "accent": "#2563EB",
+    "ink": "#0F172A",
+    "paper": "#FFFFFF",
+    "muted": "#64748B",
+    "soft": "#F8FAFC"
   },
   "tokens": {
-    "shape": {
-      "corner": "rounded",
-      "hairline_pt": 1.0
-    },
     "type_scale": {
-      "display": 72,
-      "title": 48,
-      "h1": 32,
-      "body": 20,
-      "caption": 16
+      "display": 28.0,
+      "slide_title": 26.0,
+      "title": 24.0,
+      "stat": 24.0,
+      "h1": 16.0,
+      "body": 12.0,
+      "caption": 10.0
     }
   }
 }

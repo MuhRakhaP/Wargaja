@@ -534,9 +534,11 @@ def plan_composed_title(title, tokens, slide_w, slide_h, canvas="paper"):
 
     Returns (elements, band): one rank-1 heading element at the top margin,
     and the (left, top, width, height) band left below it — the region the
-    composed planners fill. The heading has a single step (h1), so REQ-202's
-    line criterion applies directly: raises ShapeError when the heading
-    wraps past two lines or eats the band.
+    composed planners fill. The heading draws at the brand's optional
+    `slide_title` step (falling back to h1), so a slide title can outrank the
+    h1 card headers without changing other profiles. REQ-202's line criterion
+    applies directly: raises ShapeError when the heading wraps past two lines
+    or eats the band.
     """
     grid, ts, roles = _require(tokens, ("h1",))
     roles = {**roles, **content_roles(tokens, canvas)}
@@ -546,11 +548,17 @@ def plan_composed_title(title, tokens, slide_w, slide_h, canvas="paper"):
     baseline = grid["baseline"]
     content_w = slide_w - 2 * margin_x
 
-    title_h = _text_h(text, content_w, ts["h1"])
+    # A composed slide's heading is the slide title, and it must read larger
+    # than the card/process headers below it (which share h1). A brand may
+    # declare a dedicated `slide_title` step for exactly this; without one we
+    # fall back to h1 so every existing profile renders unchanged.
+    heading_pt = ts.get("slide_title", ts["h1"])
+
+    title_h = _text_h(text, content_w, heading_pt)
     title_bottom = margin_top + title_h
     band_top = title_bottom + 2 * baseline
     band_h = (slide_h - grid["margin_bottom"]) - band_top
-    if band_h <= 0 or _wrapped_lines(text, content_w, ts["h1"]) > 2:
+    if band_h <= 0 or _wrapped_lines(text, content_w, heading_pt) > 2:
         raise ShapeError(
             "composed title leaves no room below it — "
             "shorten the title or drop it"
@@ -559,7 +567,7 @@ def plan_composed_title(title, tokens, slide_w, slide_h, canvas="paper"):
         "role": "composedtitle-heading", "text": text,
         "left": margin_x, "top": margin_top,
         "width": content_w, "height": title_h,
-        "font_pt": ts["h1"], "colour": roles["ink"],
+        "font_pt": heading_pt, "colour": roles["ink"], "bold": True,
         "rank": 1, "name": "slides-field:Title",
     }]
     return elements, (margin_x, band_top, content_w, band_h)

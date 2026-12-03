@@ -107,8 +107,25 @@ def plan_stat_row(stats, tokens, slide_w, slide_h, region=None) -> list:
     # wrapping at display size and overprinting its label. First ladder step
     # where every value is one estimated line in its own cell wins.
     values = [str(s["value"]) for s in stats]
+    # A dedicated `stat` step (sitting below the slide title) keeps stat numbers
+    # from outranking the heading — the largest text must stay the slide title.
+    # Without one, fall back to the display -> title -> h1 ladder. Never step
+    # ABOVE `stat`, since that would re-break the hierarchy.
+    ladder = []
+    if "stat" in ts:
+        ladder.append(ts["stat"])
+    ladder += [ts[k] for k in ("display", "title", "h1") if k in ts]
+    seen = set()
+    candidates = []
+    for step in ladder:
+        if step in seen:
+            continue
+        seen.add(step)
+        if "stat" in ts and step > ts["stat"]:
+            continue
+        candidates.append(step)
     number_pt = None
-    for step in (ts[k] for k in ("display", "title", "h1") if k in ts):
+    for step in candidates:
         if all(_wrapped_lines(v, w, step) == 1 for v, w in zip(values, widths)):
             number_pt = step
             break
@@ -117,7 +134,7 @@ def plan_stat_row(stats, tokens, slide_w, slide_h, region=None) -> list:
         raise ShapeError(
             f"stat value {widest!r} cannot fit its cell — shorten it or cut stats"
         )
-    font_stepped = number_pt != ts["display"]
+    font_stepped = number_pt != ts.get("stat", ts["display"])
     label_pt = ts["caption"]
 
     # ' / ' breaks a label line (the card/panel body convention). Every label
@@ -819,6 +836,10 @@ def plan_freeform(elements, tokens, slide_w, slide_h, region=None) -> list:
                 "font_pt": font_pt, "colour": roles[el["colour"]],
                 "anchor": "middle",
             }
+            if el["scale"] == "display":
+                # Display-scale freeform is a hero line (cover/closing title);
+                # every slide title in this vocabulary is bold.
+                text_el["bold"] = True
             # A hero-scale line (display/h1) that wraps still fits its box — the
             # overflow check above already raised if it didn't — but multi-line
             # hero text reads as a wrapped paragraph, not a hero. Stamp it so the

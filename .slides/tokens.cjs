@@ -8,27 +8,23 @@ const T = {
     "body": "Segoe UI"
   },
   "colours": {
-    "ink": "232323",
-    "paper": "FAF6EF",
-    "accent": "E1621B",
-    "muted": "6E655C"
+    "ink": "0F172A",
+    "paper": "FFFFFF",
+    "accent": "2563EB",
+    "muted": "64748B"
   },
   "palette": {
-    "ink": "232323",
-    "paper": "FAF6EF",
-    "accent": "E1621B",
-    "muted": "6E655C",
-    "charcoal": "232323",
-    "offwhite": "FAF6EF",
-    "white": "FFFFFF",
-    "warmorange": "E1621B",
-    "orangeDeep": "B24A12"
+    "accent": "2563EB",
+    "ink": "0F172A",
+    "paper": "FFFFFF",
+    "muted": "64748B",
+    "soft": "F8FAFC"
   },
   "scale": {
-    "display": 72.0,
-    "title": 48.0,
-    "h1": 32.0,
-    "body": 20.0,
+    "display": 96.0,
+    "title": 60.0,
+    "h1": 40.0,
+    "body": 24.0,
     "caption": 16.0
   },
   "slide": {
