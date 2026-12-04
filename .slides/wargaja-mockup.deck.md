@@ -80,30 +80,43 @@ Alur dimulai dari pendaftaran, verifikasi peran, penggunaan layanan, hingga pema
 
 ## Slide 7
 layout: composed
-Brief: Satu hal: setiap role punya fitur yang jelas. Bentuk: table because exact role-feature mapping is looked up; what leads the eye is the role column and key actions; reference: compact role matrix slide.
+Brief: Satu hal: cara memakai aplikasi dan fitur di dalamnya jelas. Bentuk: card-grid because feature areas are siblings; what leads the eye is the lead card; reference: app usage feature map.
+Title: Cara Menggunakan & Fitur di Aplikasi
+Block: card-grid
+! Mulai Pakai | Login, isi data diri, pilih menu.
+Layanan Warga | Iuran, surat, laporan, saran.
+Menu Pengurus | Verifikasi, rekap, arsip dokumen.
+Patroli Security | Scan QR, simpan riwayat patroli.
+Notes:
+Pengguna mulai dari login dan data diri, lalu membuka layanan warga, menu pengurus, atau patroli security sesuai peran.
+
+## Slide 8
+layout: composed
+Brief: Satu hal: setiap role punya fitur yang jelas dan ada penambahan role. Bentuk: table because exact role-feature mapping is looked up; what leads the eye is the role column and key actions; reference: compact role matrix slide.
 Title: Fitur & Peran Pengguna
 Block: table
 Role | Fokus Utama | Fitur Kunci
-Warga | Layanan harian | Data KK/rumah, iuran, surat, laporan
-Ketua RT/RW | Koordinasi | Warga, pengumuman, agenda, persetujuan
-Bendahara | Keuangan | Pemasukan, pengeluaran, kwitansi, rekap
-Sekretaris | Administrasi | Surat, arsip, dokumen, notulensi
-Admin | Kontrol sistem | User, role akses, data master, monitoring
+Warga | Layanan harian | Data KK/rumah, iuran, surat, laporan/saran
+Ketua RT/RW | Koordinasi wilayah | Warga, kegiatan, verifikasi, laporan
+Sekretaris (RT/RW) | Administrasi | Surat, arsip, pengumuman, notulensi
+Bendahara (RT/RW) | Keuangan | Iuran, kas, kwitansi, rekap
+Admin Sistem | Kontrol sistem | Akun, role, backup, log, pengaturan
+Security | Keamanan | Scan QR, riwayat patroli
 Notes:
-Matriks ini merangkum tanggung jawab dan fitur utama tiap role di Wargaja.
+Tiap peran membuka menu sesuai tugasnya. Ketua, Sekretaris, dan Bendahara berlaku di RT maupun RW; Security menangani patroli lewat scan QR.
 
-## Slide 8
+## Slide 9
 layout: composed
 Brief: Satu hal: alur operasional pengurus terhubung. Bentuk: card-grid because three operational areas are siblings; what leads the eye is verification/finance card; reference: operational dashboard summary cards.
 Title: Alur Operasional Pengurus
 Block: card-grid
 ! Verifikasi & Keuangan | Bendahara cek iuran, catat transaksi, terbitkan bukti.
-Administrasi RT/RW | Sekretaris dan RT/RW kelola surat, data, pengumuman.
+Administrasi RT/RW | Sekretaris dan ketua kelola surat, data, pengumuman.
 Kontrol Admin | Admin atur role, akses, dan integritas data.
 Notes:
 Pengurus bekerja pada alur yang saling terhubung: administrasi, verifikasi, dan kontrol akses.
 
-## Slide 9
+## Slide 10
 layout: composed
 Brief: Satu hal: fondasi teknologi mendukung skala. Bentuk: stat-row because key technical facts are few; what leads the eye is realtime/platform value; reference: compact tech proof slide.
 Title: Fondasi Teknologi
@@ -114,7 +127,7 @@ Multi-role | Akses sesuai tanggung jawab
 Notes:
 Wargaja dibangun dengan Flutter dan Firebase untuk pengalaman multi-platform dan data realtime.
 
-## Slide 10
+## Slide 11
 layout: composed
 Brief: Satu hal: dampak produk jelas dan terukur. Bentuk: card-grid because outcomes are siblings; what leads the eye is transparency; reference: impact outcome cards.
 Title: Dampak untuk Komunitas
@@ -125,7 +138,7 @@ Terhubung | Warga dan pengurus dalam satu kanal.
 Notes:
 Wargaja mendorong transparansi, efisiensi, dan komunikasi komunitas.
 
-## Slide 11
+## Slide 12
 layout: composed
 Brief: Satu hal: tutup dengan ajakan aksi jelas. Bentuk: dark closing hero because the close should land on next step; what leads the eye is CTA; reference: bold closing slide.
 Canvas: ink
