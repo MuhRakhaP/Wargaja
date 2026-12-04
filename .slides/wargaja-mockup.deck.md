@@ -115,6 +115,18 @@ Warga memilih jenis surat, mengisi tujuan, lalu memantau status sampai surat dia
 
 ## Slide 10
 layout: composed
+Brief: Satu hal: warga bisa berjualan dan berbelanja dalam lingkup komunitas. Bentuk: card-grid because four marketplace capabilities are siblings; what leads the eye is the catalog card; reference: community commerce feature grid.
+Title: Marketplace Warga
+Block: card-grid
+! Katalog Warga | Sayur, buah, daging, minuman, alat.
+Toko Sendiri | Warga buka toko, unggah produk, atur stok.
+Keranjang & Checkout | Ongkir, alamat, metode bayar.
+Status Pesanan | Konfirmasi, dikirim, selesai, dibatalkan.
+Notes:
+Warga bisa membuka toko sendiri, menambah produk dan stok, lalu pembeli memilih dari katalog, memasukkan keranjang, dan checkout dengan pilihan e-wallet, transfer bank, atau COD. Satu checkout dipecah otomatis per penjual.
+
+## Slide 11
+layout: composed
 Brief: Satu hal: setiap role punya fitur yang jelas dan ada penambahan role. Bentuk: table because exact role-feature mapping is looked up; what leads the eye is the role column and key actions; reference: compact role matrix slide.
 Title: Fitur & Peran Pengguna
 Block: table
@@ -128,7 +140,7 @@ Security | Keamanan | Scan QR, riwayat patroli
 Notes:
 Tiap peran membuka menu sesuai tugasnya. Ketua, Sekretaris, dan Bendahara berlaku di RT maupun RW; Security menangani patroli lewat scan QR.
 
-## Slide 11
+## Slide 12
 layout: composed
 Brief: Satu hal: patroli security terekam, bukan hanya diklaim. Bentuk: process because a patrol is a scan-then-record sequence; what leads the eye is the scan step; reference: three-step field workflow.
 Title: Patroli Security
@@ -139,7 +151,7 @@ Riwayat Patroli | Pengurus meninjau jejak patroli.
 Notes:
 Security memindai QR pada titik patroli; sistem mencatat waktu dan blok, lalu riwayatnya bisa ditinjau pengurus.
 
-## Slide 12
+## Slide 13
 layout: composed
 Brief: Satu hal: data yang masuk berubah jadi laporan yang bisa dibagikan. Bentuk: card-grid because three outputs are siblings; what leads the eye is the export card; reference: reporting output trio.
 Title: Laporan & Ekspor
@@ -150,7 +162,7 @@ Ekspor Berkas | PDF dan Excel untuk laporan; CSV untuk transaksi.
 Notes:
 Rekap iuran dan laporan keuangan bisa diekspor ke PDF, Excel, atau CSV agar mudah dibagikan dan diarsipkan.
 
-## Slide 13
+## Slide 14
 layout: composed
 Brief: Satu hal: kesiapan produk dinyatakan jujur per tahap. Bentuk: card-grid because three readiness states are siblings; what leads the eye is what is ready now; reference: readiness board.
 Title: Peta Kesiapan Produk
@@ -161,7 +173,7 @@ Rencana Berikutnya | Notifikasi push, verifikasi otomatis, iOS penuh.
 Notes:
 Slide ini memisahkan fitur yang sudah berjalan, yang masih disiapkan, dan yang direncanakan, supaya ekspektasi pilot tetap realistis.
 
-## Slide 14
+## Slide 15
 layout: composed
 Brief: Satu hal: fondasi teknologi mendukung skala. Bentuk: stat-row because key technical facts are few; what leads the eye is realtime/platform value; reference: compact tech proof slide.
 Title: Fondasi Teknologi
@@ -172,7 +184,7 @@ Multi-role | Akses sesuai tanggung jawab
 Notes:
 Wargaja dibangun dengan Flutter dan Firebase untuk pengalaman multi-platform dan data realtime.
 
-## Slide 15
+## Slide 16
 layout: composed
 Brief: Satu hal: dampak produk jelas dan terukur. Bentuk: card-grid because outcomes are siblings; what leads the eye is transparency; reference: impact outcome cards.
 Title: Dampak untuk Komunitas
@@ -183,7 +195,7 @@ Terhubung | Warga dan pengurus dalam satu kanal.
 Notes:
 Wargaja mendorong transparansi, efisiensi, dan komunikasi komunitas.
 
-## Slide 16
+## Slide 17
 layout: composed
 Brief: Satu hal: tutup dengan ajakan aksi jelas. Bentuk: dark closing hero because the close should land on next step; what leads the eye is CTA; reference: bold closing slide.
 Canvas: ink
