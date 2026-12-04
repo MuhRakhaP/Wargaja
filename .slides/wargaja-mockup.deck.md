@@ -46,7 +46,7 @@ Title: Fitur Utama Warga
 Block: card-grid
 ! Data & Dokumen | Akses KK, rumah, dan pengajuan surat.
 Iuran Digital | Bayar, pantau riwayat, simpan bukti.
-Layanan & Laporan | Laporkan masalah dan kirim saran.
+Layanan Warga | Ajukan surat dan pantau statusnya.
 Komunitas | Pengumuman, direktori, kontak darurat.
 Notes:
 Warga dapat mengurus kebutuhan harian komunitas dari satu aplikasi.
@@ -72,7 +72,7 @@ Brief: Satu hal: alur penggunaan end-to-end mudah dipindai. Bentuk: process beca
 Title: Alur Penggunaan End-to-End
 Block: process
 Daftar & Masuk | Akun dibuat, role divalidasi.
-Pilih Layanan | Iuran, surat, laporan, info.
+Pilih Layanan | Iuran, surat, kegiatan, info.
 Proses Aksi | Isi data, unggah, verifikasi.
 Pantau Status | Hasil tercatat realtime.
 Notes:
@@ -84,7 +84,7 @@ Brief: Satu hal: cara memakai aplikasi dan fitur di dalamnya jelas. Bentuk: card
 Title: Cara Menggunakan & Fitur di Aplikasi
 Block: card-grid
 ! Mulai Pakai | Login, isi data diri, pilih menu.
-Layanan Warga | Iuran, surat, laporan, saran.
+Layanan Warga | Iuran, bayar, unggah bukti, surat.
 Menu Pengurus | Verifikasi, rekap, arsip dokumen.
 Patroli Security | Scan QR, simpan riwayat patroli.
 Notes:
@@ -92,31 +92,76 @@ Pengguna mulai dari login dan data diri, lalu membuka layanan warga, menu pengur
 
 ## Slide 8
 layout: composed
+Brief: Satu hal: uang iuran bergerak lewat empat langkah yang bisa diaudit. Bentuk: process because the payment chain is ordered and ends in proof; what leads the eye is the verification step; reference: payment lifecycle strip.
+Title: Alur Iuran End-to-End
+Block: process
+! Tagihan Terbit | Nominal dan periode tampil di beranda.
+Bayar & Bukti | Transfer, lalu lampirkan foto bukti.
+Verifikasi Bendahara | Nominal dan keabsahan bukti diperiksa.
+Kwitansi Digital | Status lunas dan bukti tersimpan.
+Notes:
+Iuran berjalan dari tagihan, transfer, unggah bukti, verifikasi bendahara, sampai kwitansi digital yang bisa dibuka lagi oleh warga.
+
+## Slide 9
+layout: composed
+Brief: Satu hal: surat warga punya jenis, status, dan arsip yang jelas. Bentuk: card-grid because three facts about letters are siblings; what leads the eye is the types card; reference: administrative service trio.
+Title: Layanan Surat & Dokumen
+Block: card-grid
+! Jenis Surat | Domisili, usaha, SKTM, SKCK, kehilangan.
+Status Pengajuan | Menunggu, diterima, atau ditolak.
+Arsip Sekretaris | Surat tersimpan dan mudah dicari.
+Notes:
+Warga memilih jenis surat, mengisi tujuan, lalu memantau status sampai surat diarsipkan oleh sekretaris.
+
+## Slide 10
+layout: composed
 Brief: Satu hal: setiap role punya fitur yang jelas dan ada penambahan role. Bentuk: table because exact role-feature mapping is looked up; what leads the eye is the role column and key actions; reference: compact role matrix slide.
 Title: Fitur & Peran Pengguna
 Block: table
 Role | Fokus Utama | Fitur Kunci
-Warga | Layanan harian | Data KK/rumah, iuran, surat, laporan/saran
+Warga | Layanan harian | Data KK/rumah, iuran, surat
 Ketua RT/RW | Koordinasi wilayah | Warga, kegiatan, verifikasi, laporan
 Sekretaris (RT/RW) | Administrasi | Surat, arsip, pengumuman, notulensi
 Bendahara (RT/RW) | Keuangan | Iuran, kas, kwitansi, rekap
-Admin Sistem | Kontrol sistem | Akun, role, backup, log, pengaturan
+Admin Sistem | Kontrol sistem | Akun, role, hak akses, pengaturan
 Security | Keamanan | Scan QR, riwayat patroli
 Notes:
 Tiap peran membuka menu sesuai tugasnya. Ketua, Sekretaris, dan Bendahara berlaku di RT maupun RW; Security menangani patroli lewat scan QR.
 
-## Slide 9
+## Slide 11
 layout: composed
-Brief: Satu hal: alur operasional pengurus terhubung. Bentuk: card-grid because three operational areas are siblings; what leads the eye is verification/finance card; reference: operational dashboard summary cards.
-Title: Alur Operasional Pengurus
-Block: card-grid
-! Verifikasi & Keuangan | Bendahara cek iuran, catat transaksi, terbitkan bukti.
-Administrasi RT/RW | Sekretaris dan ketua kelola surat, data, pengumuman.
-Kontrol Admin | Admin atur role, akses, dan integritas data.
+Brief: Satu hal: patroli security terekam, bukan hanya diklaim. Bentuk: process because a patrol is a scan-then-record sequence; what leads the eye is the scan step; reference: three-step field workflow.
+Title: Patroli Security
+Block: process
+! Scan QR Titik | Security memindai QR di titik patroli.
+Check-in Tercatat | Waktu scan dan blok tersimpan.
+Riwayat Patroli | Pengurus meninjau jejak patroli.
 Notes:
-Pengurus bekerja pada alur yang saling terhubung: administrasi, verifikasi, dan kontrol akses.
+Security memindai QR pada titik patroli; sistem mencatat waktu dan blok, lalu riwayatnya bisa ditinjau pengurus.
 
-## Slide 10
+## Slide 12
+layout: composed
+Brief: Satu hal: data yang masuk berubah jadi laporan yang bisa dibagikan. Bentuk: card-grid because three outputs are siblings; what leads the eye is the export card; reference: reporting output trio.
+Title: Laporan & Ekspor
+Block: card-grid
+! Rekap Iuran | Tagihan, terbayar, dan tunggakan.
+Laporan Keuangan | Pemasukan dan pengeluaran per periode.
+Ekspor Berkas | PDF dan Excel untuk laporan; CSV untuk transaksi.
+Notes:
+Rekap iuran dan laporan keuangan bisa diekspor ke PDF, Excel, atau CSV agar mudah dibagikan dan diarsipkan.
+
+## Slide 13
+layout: composed
+Brief: Satu hal: kesiapan produk dinyatakan jujur per tahap. Bentuk: card-grid because three readiness states are siblings; what leads the eye is what is ready now; reference: readiness board.
+Title: Peta Kesiapan Produk
+Block: card-grid
+! Siap Dipakai | Iuran, surat, kegiatan, patroli, marketplace, ekspor.
+Sedang Disiapkan | Laporan warga, saran, analitik, backup data.
+Rencana Berikutnya | Notifikasi push, verifikasi otomatis, iOS penuh.
+Notes:
+Slide ini memisahkan fitur yang sudah berjalan, yang masih disiapkan, dan yang direncanakan, supaya ekspektasi pilot tetap realistis.
+
+## Slide 14
 layout: composed
 Brief: Satu hal: fondasi teknologi mendukung skala. Bentuk: stat-row because key technical facts are few; what leads the eye is realtime/platform value; reference: compact tech proof slide.
 Title: Fondasi Teknologi
@@ -127,7 +172,7 @@ Multi-role | Akses sesuai tanggung jawab
 Notes:
 Wargaja dibangun dengan Flutter dan Firebase untuk pengalaman multi-platform dan data realtime.
 
-## Slide 11
+## Slide 15
 layout: composed
 Brief: Satu hal: dampak produk jelas dan terukur. Bentuk: card-grid because outcomes are siblings; what leads the eye is transparency; reference: impact outcome cards.
 Title: Dampak untuk Komunitas
@@ -138,7 +183,7 @@ Terhubung | Warga dan pengurus dalam satu kanal.
 Notes:
 Wargaja mendorong transparansi, efisiensi, dan komunikasi komunitas.
 
-## Slide 12
+## Slide 16
 layout: composed
 Brief: Satu hal: tutup dengan ajakan aksi jelas. Bentuk: dark closing hero because the close should land on next step; what leads the eye is CTA; reference: bold closing slide.
 Canvas: ink
