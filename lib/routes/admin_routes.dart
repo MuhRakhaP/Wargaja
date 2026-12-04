@@ -96,26 +96,16 @@ final adminRoutes = [
     path: '/admin/warga/detail',
     name: 'admin-warga-detail',
     builder: (context, state) {
-      final extra = state.extra as Map<String, dynamic>;
-      return WargaDetailPage(
-        name: extra['name'],
-        nik: extra['nik'],
-        alamat: extra['alamat'],
-        noTelp: extra['noTelp'],
-        status: extra['status'],
-      );
+      final userId = state.uri.queryParameters['id'] ?? '';
+      return WargaDetailPage(userId: userId);
     },
   ),
   GoRoute(
     path: '/admin/warga/edit',
     name: 'admin-warga-edit',
     builder: (context, state) {
-      final extra = state.extra as Map<String, dynamic>;
-      return WargaEditPage(
-        name: extra['name'],
-        alamat: extra['alamat'],
-        status: extra['status'],
-      );
+      final userId = state.uri.queryParameters['id'] ?? '';
+      return WargaEditPage(userId: userId);
     },
   ),
 
@@ -321,13 +311,8 @@ final adminRoutes = [
     path: '/admin/verifikasi/detail',
     name: 'admin-verifikasi-detail',
     builder: (context, state) {
-      final data = state.extra as Map;
-      return VerifikasiDetailPage(
-        name: data['name'],
-        nik: data['nik'],
-        alamat: data['alamat'],
-        foto: data['foto'],
-      );
+      final userId = state.uri.queryParameters['id'] ?? '';
+      return VerifikasiDetailPage(userId: userId);
     },
   ),
   GoRoute(
@@ -349,16 +334,8 @@ final adminRoutes = [
     path: '/admin/permintaan-akun/detail',
     name: 'admin-permintaan-akun-detail',
     builder: (context, state) {
-      final data = state.extra as Map<String, dynamic>;
-      return PermintaanAkunDetailPage(
-        name: data['name'] as String,
-        nik: data['nik'] as String,
-        email: data['email'] as String,
-        phone: data['phone'] as String,
-        alamat: data['alamat'] as String,
-        foto: data['foto'] as String,
-        tanggal: data['tanggal'] as String,
-      );
+      final userId = state.uri.queryParameters['id'] ?? '';
+      return PermintaanAkunDetailPage(userId: userId);
     },
   ),
 

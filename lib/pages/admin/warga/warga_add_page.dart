@@ -1,5 +1,7 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
@@ -16,6 +18,7 @@ class _WargaAddPageState extends State<WargaAddPage> {
   final TextEditingController nikC = TextEditingController();
   final TextEditingController noTelpC = TextEditingController();
   String status = 'Aktif';
+  bool _saving = false;
 
   final _formKey = GlobalKey<FormState>();
 
@@ -191,15 +194,24 @@ class _WargaAddPageState extends State<WargaAddPage> {
                                 ),
                                 elevation: 0,
                               ),
-                              onPressed: _handleSubmit,
-                              child: const Text(
-                                'Simpan Data',
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
+                              onPressed: _saving ? null : _handleSubmit,
+                              child: _saving
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Simpan Data',
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                             ),
                           ),
                         ],
@@ -216,12 +228,25 @@ class _WargaAddPageState extends State<WargaAddPage> {
   }
 
   // ---------------------- HANDLE SUBMIT ----------------------
-  void _handleSubmit() {
-    if (_formKey.currentState!.validate()) {
-      // Implementasi simpan data
-      // Contoh: panggil API atau simpan ke database
+  Future<void> _handleSubmit() async {
+    if (!(_formKey.currentState?.validate() ?? false)) return;
 
-      // Tampilkan snackbar sukses
+    setState(() => _saving = true);
+    try {
+      await FirebaseFirestore.instance
+          .collection(UserDirectory.collection)
+          .add({
+            'name': nameC.text.trim(),
+            'nik': nikC.text.trim(),
+            'address': alamatC.text.trim(),
+            'phone': noTelpC.text.trim(),
+            'role': 'resident',
+            'accountStatus': status == 'Aktif' ? 'approved' : 'rejected',
+            'verificationStatus': 'pending',
+            'createdAt': FieldValue.serverTimestamp(),
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: const Text('Data warga berhasil ditambahkan'),
@@ -232,9 +257,14 @@ class _WargaAddPageState extends State<WargaAddPage> {
           ),
         ),
       );
-
-      // Kembali ke halaman sebelumnya
       context.pop();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menyimpan data warga: $e')));
+    } finally {
+      if (mounted) setState(() => _saving = false);
     }
   }
 

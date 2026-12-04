@@ -52,6 +52,8 @@ class OnboardingService {
           'name': user.displayName ?? 'Unnamed User',
           'email': user.email ?? '',
           'role': 'resident',
+          'accountStatus': 'pending',
+          'verificationStatus': 'pending',
           'createdAt': FieldValue.serverTimestamp(),
         },
       }, SetOptions(merge: true));

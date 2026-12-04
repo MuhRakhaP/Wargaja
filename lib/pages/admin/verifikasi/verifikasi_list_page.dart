@@ -1,76 +1,127 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
+/// Lists residents whose data still needs admin verification.
+///
+/// Filtering is done client-side on `users` documents that are approved (or
+/// legacy) and have no/`pending` verification status.
 class VerifikasiListPage extends StatelessWidget {
   const VerifikasiListPage({super.key});
-
-  final List<Map<String, dynamic>> wargaPending = const [
-    {
-      'name': 'Budi Santoso',
-      'nik': '3275010701010001',
-      'alamat': 'Jl. Melati No. 12',
-      'foto': 'https://i.pravatar.cc/150?img=1',
-    },
-    {
-      'name': 'Siti Aminah',
-      'nik': '3275011202020002',
-      'alamat': 'Jl. Kenanga No. 5',
-      'foto': 'https://i.pravatar.cc/150?img=2',
-    },
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: const RukuninAppBar(title: 'Verifikasi Warga'),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Daftar Warga Belum Diverifikasi',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black,
-                ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection(UserDirectory.collection)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Gagal memuat data verifikasi.\n${snapshot.error}'),
               ),
-              const SizedBox(height: 16),
+            );
+          }
 
-              // ---- CARD LIST ----
-              ...wargaPending.map((warga) {
-                return _buildVerifikasiCard(
-                  context,
-                  name: warga['name'],
-                  nik: warga['nik'],
-                  alamat: warga['alamat'],
-                  foto: warga['foto'],
-                );
-              }),
-            ],
-          ),
-        ),
+          final docs = snapshot.data?.docs ?? const [];
+          final wargaPending = docs
+              .where((doc) => UserDirectory.needsVerification(doc.data()))
+              .toList();
+
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Daftar Warga Belum Diverifikasi',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${wargaPending.length}',
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Colors.orange,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+
+                  if (wargaPending.isEmpty)
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.grey[200]!),
+                      ),
+                      child: Column(
+                        children: [
+                          Icon(
+                            Icons.verified_user_outlined,
+                            size: 40,
+                            color: Colors.grey[400],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Tidak ada data yang perlu diverifikasi.',
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: Colors.grey[600],
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ...wargaPending.map(
+                      (doc) => _buildVerifikasiCard(context, doc),
+                    ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }
 
   Widget _buildVerifikasiCard(
-    BuildContext context, {
-    required String name,
-    required String nik,
-    required String alamat,
-    required String foto,
-  }) {
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    final name = UserDirectory.displayName(data, doc.id);
+    final nik = UserDirectory.text(data['nik']);
+    final alamat = UserDirectory.address(data);
+
     return InkWell(
       onTap: () {
         context.push(
-          '/admin/verifikasi/detail',
-          extra: {'name': name, 'nik': nik, 'alamat': alamat, 'foto': foto},
+          '/admin/verifikasi/detail?id=${Uri.encodeComponent(doc.id)}',
         );
       },
       child: Container(
@@ -90,7 +141,6 @@ class VerifikasiListPage extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Foto/Avatar — disamakan style dengan WargaListPage
             Container(
               width: 48,
               height: 48,
@@ -98,16 +148,20 @@ class VerifikasiListPage extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.person,
-                color: AppColors.primary,
-                size: 26,
+              child: Center(
+                child: Text(
+                  UserDirectory.initials(name),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ),
 
             const SizedBox(width: 16),
 
-            // Informasi Warga
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,8 +189,6 @@ class VerifikasiListPage extends StatelessWidget {
                     style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 6),
-
-                  // Badge status — disamakan style dengan WargaListPage
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

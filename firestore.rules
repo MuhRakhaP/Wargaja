@@ -2,10 +2,43 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Users: anyone can read a profile, but only the owner can write it.
+    // True only for an authenticated caller whose own user document exists
+    // and carries role == 'admin'.
+    function isAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    // Users: anyone can read a profile. Admins may manage any account;
+    // owners may only edit their own profile and never privileged fields.
     match /users/{userId} {
       allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == userId;
+
+      allow create: if isAdmin()
+        || (
+          request.auth != null
+          && request.auth.uid == userId
+          && request.resource.data.role == 'resident'
+        );
+
+      allow update: if isAdmin()
+        || (
+          request.auth != null
+          && request.auth.uid == userId
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+            'role',
+            'accountStatus',
+            'verificationStatus',
+            'accountReviewedAt',
+            'accountReviewedBy',
+            'verificationReviewedAt',
+            'verificationReviewedBy',
+            'verificationNote'
+          ])
+        );
+
+      allow delete: if isAdmin();
     }
 
     // Dues payments: authenticated users can read, owner can write.
@@ -31,9 +64,14 @@ service cloud.firestore {
     }
 
     // Remaining collections: authenticated users only.
+    //
+    // `users` is excluded from this catch-all so the rules above cannot be
+    // bypassed: Firestore grants access when ANY matching rule allows it.
+    // request.path[3] is the top-level collection name.
     match /{document=**} {
       allow read: if request.auth != null;
-      allow write: if request.auth != null;
+      allow write: if request.auth != null
+        && request.path[3] != 'users';
     }
   }
 }

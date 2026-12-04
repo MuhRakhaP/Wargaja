@@ -1,60 +1,146 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
-class WargaDetailPage extends StatelessWidget {
-  final String name;
-  final String nik;
-  final String alamat;
-  final String noTelp;
-  final String status;
+/// Detail view for a single resident, keyed by the Firestore document id.
+class WargaDetailPage extends StatefulWidget {
+  final String userId;
 
-  const WargaDetailPage({
-    required this.name,
-    required this.nik,
-    required this.alamat,
-    required this.noTelp,
-    required this.status,
-    super.key,
-  });
+  const WargaDetailPage({required this.userId, super.key});
+
+  @override
+  State<WargaDetailPage> createState() => _WargaDetailPageState();
+}
+
+class _WargaDetailPageState extends State<WargaDetailPage> {
+  bool _updating = false;
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7FA),
       appBar: const RukuninAppBar(title: 'Detail Warga'),
-      body: LayoutBuilder(
-        builder: (context, constraints) {
-          final isWide = constraints.maxWidth > 600;
+      body: StreamBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection(UserDirectory.collection)
+            .doc(widget.userId)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-          return SingleChildScrollView(
-            physics: const BouncingScrollPhysics(),
-            child: Center(
-              child: Container(
-                width: isWide ? 600 : double.infinity,
-                padding: const EdgeInsets.all(24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _buildHeader(),
-                    const SizedBox(height: 24),
-                    _buildProfileCard(),
-                    const SizedBox(height: 16),
-                    _buildContactCard(),
-                    const SizedBox(height: 32),
-                    _buildActionButtons(context),
-                  ],
+          final doc = snapshot.data;
+          if (snapshot.hasError || doc == null || !doc.exists) {
+            return _buildMissing();
+          }
+
+          final data = doc.data()!;
+          final name = UserDirectory.displayName(data, doc.id);
+          final nik = UserDirectory.text(data['nik']);
+          final alamat = UserDirectory.address(data);
+          final noTelp = UserDirectory.contact(data);
+          final email = UserDirectory.text(data['email']);
+          final status = UserDirectory.accountStatusLabel(data);
+
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              final isWide = constraints.maxWidth > 600;
+
+              return SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                child: Center(
+                  child: Container(
+                    width: isWide ? 600 : double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildHeader(name, nik, status),
+                        const SizedBox(height: 24),
+                        _buildCard(
+                          title: 'Informasi Pribadi',
+                          icon: Icons.person_outline,
+                          child: Column(
+                            children: [
+                              _buildInfoRow(
+                                icon: Icons.badge_outlined,
+                                label: 'NIK',
+                                value: nik,
+                              ),
+                              const SizedBox(height: 16),
+                              _buildInfoRow(
+                                icon: Icons.home_outlined,
+                                label: 'Alamat',
+                                value: alamat,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        _buildCard(
+                          title: 'Informasi Kontak',
+                          icon: Icons.contact_phone_outlined,
+                          child: Column(
+                            children: [
+                              _buildInfoRow(
+                                icon: Icons.phone_outlined,
+                                label: 'No. Telepon',
+                                value: noTelp,
+                              ),
+                              const SizedBox(height: 16),
+                              _buildInfoRow(
+                                icon: Icons.email_outlined,
+                                label: 'Email',
+                                value: email,
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 32),
+                        _buildActionButtons(name),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           );
         },
       ),
     );
   }
 
-  /// Header Section dengan nama dan NIK
-  Widget _buildHeader() {
+  Widget _buildMissing() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.person_off_outlined, size: 48, color: Colors.grey[400]),
+            const SizedBox(height: 12),
+            const Text(
+              'Data warga tidak ditemukan.',
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Dokumen users/${widget.userId} tidak tersedia.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey[600]),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeader(String name, String nik, String status) {
+    final isActive = status == 'Aktif';
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
@@ -72,133 +158,79 @@ class WargaDetailPage extends StatelessWidget {
           ),
         ],
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              CircleAvatar(
-                radius: 30,
-                backgroundColor: Colors.white.withOpacity(0.2),
-                child: Text(
-                  name.isNotEmpty ? name[0].toUpperCase() : 'W',
+          CircleAvatar(
+            radius: 30,
+            backgroundColor: Colors.white.withOpacity(0.2),
+            child: Text(
+              UserDirectory.initials(name),
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.bold,
+                color: Colors.white,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
                   style: const TextStyle(
-                    fontSize: 28,
+                    fontSize: 22,
                     fontWeight: FontWeight.bold,
                     color: Colors.white,
                   ),
                 ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'NIK: $nik',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.white.withOpacity(0.9),
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  ],
+                const SizedBox(height: 4),
+                Text(
+                  'NIK: $nik',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: Colors.white.withOpacity(0.9),
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
-              ),
-              _buildStatusBadge(),
-            ],
+              ],
+            ),
           ),
-        ],
-      ),
-    );
-  }
-
-  /// Status Badge
-  Widget _buildStatusBadge() {
-    final isActive = status.toLowerCase() == 'aktif';
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.1),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
           Container(
-            width: 8,
-            height: 8,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
-              color: isActive ? Colors.green : Colors.orange,
-              shape: BoxShape.circle,
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: isActive ? Colors.green : Colors.red,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Text(
+                  status,
+                  style: TextStyle(
+                    color: isActive ? Colors.green[700] : Colors.red[700],
+                    fontWeight: FontWeight.bold,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            status,
-            style: TextStyle(
-              color: isActive ? Colors.green[700] : Colors.orange[700],
-              fontWeight: FontWeight.bold,
-              fontSize: 13,
-            ),
-          ),
         ],
       ),
     );
   }
 
-  /// Profile Information Card
-  Widget _buildProfileCard() {
-    return _buildCard(
-      title: 'Informasi Pribadi',
-      icon: Icons.person_outline,
-      child: Column(
-        children: [
-          _buildInfoRow(
-            icon: Icons.home_outlined,
-            label: 'Alamat',
-            value: alamat,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Contact Information Card
-  Widget _buildContactCard() {
-    return _buildCard(
-      title: 'Informasi Kontak',
-      icon: Icons.contact_phone_outlined,
-      child: Column(
-        children: [
-          _buildInfoRow(
-            icon: Icons.phone_outlined,
-            label: 'No. Telepon',
-            value: noTelp,
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// Reusable Card Widget
   Widget _buildCard({
     required String title,
     required IconData icon,
@@ -251,7 +283,6 @@ class WargaDetailPage extends StatelessWidget {
     );
   }
 
-  /// Info Row with Icon
   Widget _buildInfoRow({
     required IconData icon,
     required String label,
@@ -292,8 +323,7 @@ class WargaDetailPage extends StatelessWidget {
     );
   }
 
-  /// Action Buttons
-  Widget _buildActionButtons(BuildContext context) {
+  Widget _buildActionButtons(String name) {
     return Row(
       children: [
         Expanded(
@@ -318,7 +348,9 @@ class WargaDetailPage extends StatelessWidget {
               ),
             ),
             onPressed: () {
-              // TODO: Navigate to edit page
+              context.push(
+                '/admin/warga/edit?id=${Uri.encodeComponent(widget.userId)}',
+              );
             },
           ),
         ),
@@ -332,31 +364,39 @@ class WargaDetailPage extends StatelessWidget {
               borderRadius: BorderRadius.circular(12),
             ),
           ),
-          child: Icon(Icons.delete_outline, size: 20, color: Colors.red[600]),
-          onPressed: () {
-            _showDeleteConfirmation(context);
-          },
+          child: _updating
+              ? const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : Icon(
+                  Icons.person_off_outlined,
+                  size: 20,
+                  color: Colors.red[600],
+                ),
+          onPressed: _updating ? null : () => _confirmDeactivate(name),
         ),
       ],
     );
   }
 
-  /// Delete Confirmation Dialog
-  void _showDeleteConfirmation(BuildContext context) {
-    showDialog(
+  Future<void> _confirmDeactivate(String name) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: const Text(
-          'Hapus Data Warga',
+          'Nonaktifkan Warga',
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         content: Text(
-          'Apakah Anda yakin ingin menghapus data warga atas nama $name?',
+          'Nonaktifkan akun warga atas nama $name? Data tetap tersimpan dan '
+          'dapat diaktifkan kembali melalui pengaturan akun.',
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => Navigator.pop(dialogContext, false),
             child: const Text('Batal'),
           ),
           ElevatedButton(
@@ -364,14 +404,35 @@ class WargaDetailPage extends StatelessWidget {
               backgroundColor: Colors.red[600],
               foregroundColor: Colors.white,
             ),
-            onPressed: () {
-              // TODO: Implement delete functionality
-              Navigator.pop(context);
-            },
-            child: const Text('Hapus'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Nonaktifkan'),
           ),
         ],
       ),
     );
+
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _updating = true);
+    try {
+      await FirebaseFirestore.instance
+          .collection(UserDirectory.collection)
+          .doc(widget.userId)
+          .update({
+            'accountStatus': 'rejected',
+            'updatedAt': FieldValue.serverTimestamp(),
+          });
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Akun warga dinonaktifkan.')),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal menonaktifkan warga: $e')));
+    } finally {
+      if (mounted) setState(() => _updating = false);
+    }
   }
 }

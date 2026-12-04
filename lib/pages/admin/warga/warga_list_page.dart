@@ -1,8 +1,13 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
+/// Lists every resident stored in the canonical `users` collection.
+///
+/// All rows are real Firestore records; nothing here is generated locally.
 class WargaListPage extends StatelessWidget {
   const WargaListPage({super.key});
 
@@ -11,49 +16,68 @@ class WargaListPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: const RukuninAppBar(title: 'Data Warga'),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'Daftar Warga',
-                style: TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.black,
-                ),
-              ),
-              const SizedBox(height: 16),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection(UserDirectory.collection)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
 
-              _buildWargaCard(
-                context,
-                name: 'Budi Santoso',
-                nik: '3201012345678901',
-                alamat: 'Jl. Melati No. 12',
-                noTelp: '081234567890',
-                status: 'Aktif',
+          if (snapshot.hasError) {
+            return _buildMessage(
+              icon: Icons.error_outline,
+              message: 'Gagal memuat data warga.\n${snapshot.error}',
+            );
+          }
+
+          final docs = snapshot.data?.docs ?? const [];
+          final warga = docs
+              .where((doc) => UserDirectory.isResident(doc.data()))
+              .toList();
+
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          'Daftar Warga',
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.black,
+                          ),
+                        ),
+                      ),
+                      Text(
+                        '${warga.length} warga',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Colors.grey[600],
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  if (warga.isEmpty)
+                    _buildMessage(
+                      icon: Icons.people_outline,
+                      message: 'Belum ada data warga terdaftar.',
+                    )
+                  else
+                    ...warga.map((doc) => _buildWargaCard(context, doc)),
+                ],
               ),
-              _buildWargaCard(
-                context,
-                name: 'Siti Aminah',
-                nik: '3201012345678902',
-                alamat: 'Gang Mawar No. 5',
-                noTelp: '081234567891',
-                status: 'Aktif',
-              ),
-              _buildWargaCard(
-                context,
-                name: 'Rangga Saputra',
-                nik: '3201012345678903',
-                alamat: 'RT 02 / RW 01',
-                noTelp: '081234567892',
-                status: 'Nonaktif',
-              ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
       floatingActionButton: FloatingActionButton(
         backgroundColor: AppColors.primary,
@@ -64,25 +88,20 @@ class WargaListPage extends StatelessWidget {
   }
 
   Widget _buildWargaCard(
-    BuildContext context, {
-    required String name,
-    required String nik,
-    required String alamat,
-    required String noTelp,
-    required String status,
-  }) {
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    final name = UserDirectory.displayName(data, doc.id);
+    final nik = UserDirectory.text(data['nik']);
+    final alamat = UserDirectory.address(data);
+    final noTelp = UserDirectory.contact(data);
+    final status = UserDirectory.accountStatusLabel(data);
+    final isActive = UserDirectory.isAccountActive(data);
+
     return InkWell(
       onTap: () {
-        context.push(
-          '/admin/warga/detail',
-          extra: {
-            'name': name,
-            'nik': nik,
-            'alamat': alamat,
-            'noTelp': noTelp,
-            'status': status,
-          },
-        );
+        context.push('/admin/warga/detail?id=${Uri.encodeComponent(doc.id)}');
       },
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
@@ -108,10 +127,15 @@ class WargaListPage extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.person,
-                color: AppColors.primary,
-                size: 26,
+              child: Center(
+                child: Text(
+                  UserDirectory.initials(name),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ),
 
@@ -147,9 +171,15 @@ class WargaListPage extends StatelessWidget {
                     children: [
                       Icon(Icons.phone, size: 12, color: Colors.grey[500]),
                       const SizedBox(width: 4),
-                      Text(
-                        noTelp,
-                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                      Flexible(
+                        child: Text(
+                          noTelp,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[600],
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                       const SizedBox(width: 12),
                       Container(
@@ -158,7 +188,7 @@ class WargaListPage extends StatelessWidget {
                           vertical: 2,
                         ),
                         decoration: BoxDecoration(
-                          color: status == 'Aktif'
+                          color: isActive
                               ? Colors.green.withOpacity(0.1)
                               : Colors.red.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(6),
@@ -167,9 +197,7 @@ class WargaListPage extends StatelessWidget {
                           status,
                           style: TextStyle(
                             fontSize: 11,
-                            color: status == 'Aktif'
-                                ? Colors.green
-                                : Colors.red,
+                            color: isActive ? Colors.green : Colors.red,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -183,6 +211,29 @@ class WargaListPage extends StatelessWidget {
             Icon(Icons.chevron_right, color: Colors.grey[400]),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildMessage({required IconData icon, required String message}) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        children: [
+          Icon(icon, size: 40, color: Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
+          ),
+        ],
       ),
     );
   }

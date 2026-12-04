@@ -99,6 +99,8 @@ class AuthService {
       'name': name,
       'email': email,
       'role': 'resident',
+      'accountStatus': 'pending',
+      'verificationStatus': 'pending',
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
     };
@@ -112,6 +114,8 @@ class AuthService {
       'name': name,
       'email': email,
       'role': 'resident',
+      'accountStatus': 'pending',
+      'verificationStatus': 'pending',
       'uid': userCredential.user!.uid,
       'displayName': name,
       'photoURL': userCredential.user?.photoURL,

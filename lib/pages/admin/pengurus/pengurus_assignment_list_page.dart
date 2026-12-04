@@ -1,7 +1,9 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
+import 'package:wargaja/utils/role_helper.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
 class PengurusAssignmentListPage extends StatefulWidget {
@@ -46,8 +48,9 @@ class _PengurusAssignmentListPageState
       builder: (ctx) {
         return StatefulBuilder(
           builder: (ctx, setLocal) {
-            final jabatanOptions =
-                level == 'RT' ? jabatanOptionsRt : jabatanOptionsRw;
+            final jabatanOptions = level == 'RT'
+                ? jabatanOptionsRt
+                : jabatanOptionsRw;
             // Ensure current jabatan is valid for level
             if (!jabatanOptions.contains(jabatan)) {
               jabatan = jabatanOptions.first;
@@ -79,10 +82,11 @@ class _PengurusAssignmentListPageState
                         setLocal(() {
                           level = v;
                           // reset jabatan to first of new list
-                          jabatan = (level == 'RT'
-                                  ? jabatanOptionsRt
-                                  : jabatanOptionsRw)
-                              .first;
+                          jabatan =
+                              (level == 'RT'
+                                      ? jabatanOptionsRt
+                                      : jabatanOptionsRw)
+                                  .first;
                         });
                       },
                     ),
@@ -91,7 +95,9 @@ class _PengurusAssignmentListPageState
                       initialValue: jabatan,
                       decoration: const InputDecoration(labelText: 'Jabatan'),
                       items: jabatanOptions
-                          .map((j) => DropdownMenuItem(value: j, child: Text(j)))
+                          .map(
+                            (j) => DropdownMenuItem(value: j, child: Text(j)),
+                          )
                           .toList(),
                       onChanged: (v) {
                         if (v == null) return;
@@ -119,11 +125,18 @@ class _PengurusAssignmentListPageState
                       initialValue: status,
                       decoration: const InputDecoration(labelText: 'Status'),
                       items: const [
-                        DropdownMenuItem(value: 'active', child: Text('active')),
                         DropdownMenuItem(
-                            value: 'inactive', child: Text('inactive')),
+                          value: 'active',
+                          child: Text('active'),
+                        ),
                         DropdownMenuItem(
-                            value: 'pending', child: Text('pending')),
+                          value: 'inactive',
+                          child: Text('inactive'),
+                        ),
+                        DropdownMenuItem(
+                          value: 'pending',
+                          child: Text('pending'),
+                        ),
                       ],
                       onChanged: (v) {
                         if (v == null) return;
@@ -177,10 +190,11 @@ class _PengurusAssignmentListPageState
                     };
 
                     try {
-                      if (isEdit && doc != null) {
+                      final existing = doc;
+                      if (existing != null) {
                         await _firestore
                             .collection('pengurus_assignments')
-                            .doc(doc.id)
+                            .doc(existing.id)
                             .update(payload);
                       } else {
                         payload['assignedAt'] = FieldValue.serverTimestamp();
@@ -194,9 +208,11 @@ class _PengurusAssignmentListPageState
                       if (mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text(isEdit
-                                ? 'Pengurus diperbarui.'
-                                : 'Pengurus ditambahkan.'),
+                            content: Text(
+                              isEdit
+                                  ? 'Pengurus diperbarui.'
+                                  : 'Pengurus ditambahkan.',
+                            ),
                           ),
                         );
                       }
@@ -228,15 +244,15 @@ class _PengurusAssignmentListPageState
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Status diubah menjadi $next.')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Status diubah menjadi $next.')));
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal mengubah status: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Gagal mengubah status: $e')));
       }
     }
   }
@@ -255,73 +271,102 @@ class _PengurusAssignmentListPageState
           style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
         ),
       ),
-      body: StreamBuilder<QuerySnapshot>(
-        stream: _firestore
-            .collection('pengurus_assignments')
-            .orderBy('assignedAt', descending: true)
-            .snapshots(),
-        builder: (context, snapshot) {
-          if (snapshot.hasError) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Text('Error: ${snapshot.error}'),
-              ),
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: _firestore.collection(UserDirectory.collection).snapshots(),
+        builder: (context, usersSnapshot) {
+          final names = <String, String>{};
+          for (final userDoc in usersSnapshot.data?.docs ?? const []) {
+            names[userDoc.id] = UserDirectory.displayName(
+              userDoc.data(),
+              userDoc.id,
             );
           }
-          if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          final docs = snapshot.data?.docs ?? [];
-          if (docs.isEmpty) {
-            return const Center(
-              child: Text('Belum ada data pengurus.'),
-            );
-          }
-          return ListView.separated(
-            padding: const EdgeInsets.all(16),
-            itemCount: docs.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 10),
-            itemBuilder: (context, index) {
-              final doc = docs[index];
-              final d = doc.data() as Map<String, dynamic>;
-              final userId = (d['userId'] ?? '-') as String;
-              final level = (d['level'] ?? '-') as String;
-              final jabatan = (d['jabatan'] ?? '-') as String;
-              final rw = (d['rw'] ?? '-') as String;
-              final rt = (d['rt'] ?? '') as String;
-              final status = (d['status'] ?? '-') as String;
+          return StreamBuilder<QuerySnapshot>(
+            stream: _firestore
+                .collection('pengurus_assignments')
+                .orderBy('assignedAt', descending: true)
+                .snapshots(),
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Text('Error: ${snapshot.error}'),
+                  ),
+                );
+              }
+              if (snapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              final docs = snapshot.data?.docs ?? [];
+              if (docs.isEmpty) {
+                return const Center(child: Text('Belum ada data pengurus.'));
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.all(16),
+                itemCount: docs.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 10),
+                itemBuilder: (context, index) {
+                  final doc = docs[index];
+                  final d = doc.data() as Map<String, dynamic>;
+                  final userId = (d['userId'] ?? '-') as String;
+                  final level = (d['level'] ?? '-') as String;
+                  final jabatan = RoleHelper.getDisplayName(
+                    (d['jabatan'] ?? '') as String,
+                  );
+                  final rw = (d['rw'] ?? '-') as String;
+                  final rt = (d['rt'] ?? '') as String;
+                  final status = (d['status'] ?? '-') as String;
+                  final personName = names[userId] ?? 'Pengguna tidak dikenal';
 
-              return Card(
-                child: ListTile(
-                  title: Text(
-                    '$jabatan ($level)',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text(
-                    'UID: $userId\nRW: $rw${rt.isNotEmpty ? " / RT: $rt" : ""}\nStatus: $status',
-                  ),
-                  isThreeLine: true,
-                  trailing: PopupMenuButton<String>(
-                    onSelected: (v) {
-                      if (v == 'edit') {
-                        _showAssignmentDialog(doc: doc);
-                      } else if (v == 'toggle') {
-                        _toggleStatus(doc);
-                      }
-                    },
-                    itemBuilder: (ctx) => [
-                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                      PopupMenuItem(
-                        value: 'toggle',
-                        child: Text(status == 'active'
-                            ? 'Set inactive'
-                            : 'Set active'),
+                  return Card(
+                    child: ListTile(
+                      leading: CircleAvatar(
+                        backgroundColor: AppColors.primary.withOpacity(0.1),
+                        child: Text(
+                          UserDirectory.initials(personName),
+                          style: const TextStyle(
+                            color: AppColors.primary,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 13,
+                          ),
+                        ),
                       ),
-                    ],
-                  ),
-                  onTap: () => _showAssignmentDialog(doc: doc),
-                ),
+                      title: Text(
+                        personName,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        '$jabatan ($level)\nRW: $rw${rt.isNotEmpty ? " / RT: $rt" : ""} • Status: $status',
+                      ),
+                      isThreeLine: true,
+                      trailing: PopupMenuButton<String>(
+                        onSelected: (v) {
+                          if (v == 'edit') {
+                            _showAssignmentDialog(doc: doc);
+                          } else if (v == 'toggle') {
+                            _toggleStatus(doc);
+                          }
+                        },
+                        itemBuilder: (ctx) => [
+                          const PopupMenuItem(
+                            value: 'edit',
+                            child: Text('Edit'),
+                          ),
+                          PopupMenuItem(
+                            value: 'toggle',
+                            child: Text(
+                              status == 'active'
+                                  ? 'Set inactive'
+                                  : 'Set active',
+                            ),
+                          ),
+                        ],
+                      ),
+                      onTap: () => _showAssignmentDialog(doc: doc),
+                    ),
+                  );
+                },
               );
             },
           );

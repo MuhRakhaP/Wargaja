@@ -1,158 +1,170 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
+/// Lists registrations that are waiting for admin approval.
+///
+/// A request is any `users` document with `accountStatus == 'pending'`.
 class PermintaanAkunListPage extends StatelessWidget {
   const PermintaanAkunListPage({super.key});
-
-  final List<Map<String, dynamic>> permintaanPending = const [
-    {
-      'name': 'Ahmad Rizki',
-      'nik': '3275012301950001',
-      'email': 'ahmad.rizki@email.com',
-      'phone': '081234567890',
-      'alamat': 'Jl. Merdeka No. 45',
-      'foto': 'https://i.pravatar.cc/150?img=10',
-      'tanggal': '15 Des 2025',
-    },
-    {
-      'name': 'Dewi Lestari',
-      'nik': '3275014505920002',
-      'email': 'dewi.lestari@email.com',
-      'phone': '082345678901',
-      'alamat': 'Jl. Sudirman No. 78',
-      'foto': 'https://i.pravatar.cc/150?img=20',
-      'tanggal': '14 Des 2025',
-    },
-    {
-      'name': 'Rudi Hartono',
-      'nik': '3275016708880003',
-      'email': 'rudi.hartono@email.com',
-      'phone': '083456789012',
-      'alamat': 'Jl. Gatot Subroto No. 23',
-      'foto': 'https://i.pravatar.cc/150?img=30',
-      'tanggal': '13 Des 2025',
-    },
-  ];
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
       appBar: const RukuninAppBar(title: 'Permintaan Akun'),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      body: StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+        stream: FirebaseFirestore.instance
+            .collection(UserDirectory.collection)
+            .snapshots(),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text('Gagal memuat permintaan akun.\n${snapshot.error}'),
+              ),
+            );
+          }
+
+          final docs = snapshot.data?.docs ?? const [];
+          final permintaan =
+              docs
+                  .where((doc) => UserDirectory.isPendingAccount(doc.data()))
+                  .toList()
+                ..sort((a, b) {
+                  final aDate = UserDirectory.dateOf(a.data()['createdAt']);
+                  final bDate = UserDirectory.dateOf(b.data()['createdAt']);
+                  return (bDate ?? DateTime(0)).compareTo(aDate ?? DateTime(0));
+                });
+
+          return SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20.0, 20.0, 20.0, 96.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Permintaan Akun Baru',
-                          style: TextStyle(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.black,
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'Permintaan Akun Baru',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.black,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${permintaan.length} permintaan menunggu persetujuan',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Colors.grey[600],
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 6,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.orange.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: Colors.orange.withOpacity(0.3),
                           ),
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${permintaanPending.length} permintaan menunggu persetujuan',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: Colors.grey[600],
-                            fontWeight: FontWeight.w500,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 8,
+                              height: 8,
+                              decoration: const BoxDecoration(
+                                color: Colors.orange,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              '${permintaan.length}',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                color: Colors.orange,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                          ],
                         ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+                  const SizedBox(height: 16),
+                  if (permintaan.isEmpty)
+                    _buildEmptyState()
+                  else
+                    ...permintaan.map(
+                      (doc) => _buildPermintaanCard(context, doc),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: Colors.orange.withOpacity(0.3)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Colors.orange,
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          '${permintaanPending.length}',
-                          style: const TextStyle(
-                            fontSize: 13,
-                            color: Colors.orange,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                 ],
               ),
-              const SizedBox(height: 16),
+            ),
+          );
+        },
+      ),
+    );
+  }
 
-              // Card List
-              ...permintaanPending.map((permintaan) {
-                return _buildPermintaanCard(
-                  context,
-                  name: permintaan['name'],
-                  nik: permintaan['nik'],
-                  email: permintaan['email'],
-                  phone: permintaan['phone'],
-                  alamat: permintaan['alamat'],
-                  foto: permintaan['foto'],
-                  tanggal: permintaan['tanggal'],
-                );
-              }),
-            ],
+  Widget _buildEmptyState() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.grey[200]!),
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.inbox_outlined, size: 40, color: Colors.grey[400]),
+          const SizedBox(height: 12),
+          Text(
+            'Tidak ada permintaan akun baru.',
+            style: TextStyle(fontSize: 14, color: Colors.grey[600]),
           ),
-        ),
+        ],
       ),
     );
   }
 
   Widget _buildPermintaanCard(
-    BuildContext context, {
-    required String name,
-    required String nik,
-    required String email,
-    required String phone,
-    required String alamat,
-    required String foto,
-    required String tanggal,
-  }) {
+    BuildContext context,
+    QueryDocumentSnapshot<Map<String, dynamic>> doc,
+  ) {
+    final data = doc.data();
+    final name = UserDirectory.displayName(data, doc.id);
+    final nik = UserDirectory.text(data['nik']);
+    final email = UserDirectory.text(data['email']);
+    final tanggal = UserDirectory.formatDate(data['createdAt']);
+
     return InkWell(
       onTap: () {
         context.push(
-          '/admin/permintaan-akun/detail',
-          extra: {
-            'name': name,
-            'nik': nik,
-            'email': email,
-            'phone': phone,
-            'alamat': alamat,
-            'foto': foto,
-            'tanggal': tanggal,
-          },
+          '/admin/permintaan-akun/detail?id=${Uri.encodeComponent(doc.id)}',
         );
       },
       child: Container(
@@ -172,7 +184,6 @@ class PermintaanAkunListPage extends StatelessWidget {
         ),
         child: Row(
           children: [
-            // Foto/Avatar
             Container(
               width: 48,
               height: 48,
@@ -180,16 +191,20 @@ class PermintaanAkunListPage extends StatelessWidget {
                 color: AppColors.primary.withOpacity(0.1),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
-                Icons.person_add,
-                color: AppColors.primary,
-                size: 26,
+              child: Center(
+                child: Text(
+                  UserDirectory.initials(name),
+                  style: const TextStyle(
+                    color: AppColors.primary,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 16,
+                  ),
+                ),
               ),
             ),
 
             const SizedBox(width: 16),
 
-            // Informasi Permintaan
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -247,8 +262,6 @@ class PermintaanAkunListPage extends StatelessWidget {
                     ],
                   ),
                   const SizedBox(height: 6),
-
-                  // Badge status
                   Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 8,

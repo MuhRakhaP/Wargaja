@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 
@@ -24,7 +25,9 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
   Future<void> _loadCounts() async {
     setState(() => _loading = true);
     try {
-      final snap = await FirebaseFirestore.instance.collection('users').get();
+      final snap = await FirebaseFirestore.instance
+          .collection(UserDirectory.collection)
+          .get();
       final counts = <String, int>{
         'admin': 0,
         'ketua_rt': 0,
@@ -50,9 +53,9 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _loading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memuat data role: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Gagal memuat data role: $e')));
     }
   }
 
@@ -131,7 +134,9 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
         'description': 'Akses role Security (global)',
         'count': _roleCounts['security'] ?? 0,
         'permissions': [
-          'Akses sesuai konfigurasi (placeholder)',
+          'Scan QR Patroli',
+          'Lihat Jadwal Ronda',
+          'Lapor Kejadian',
         ],
       },
       {
@@ -266,7 +271,9 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -276,13 +283,18 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
                           const SizedBox(width: 12),
                           Expanded(
                             child: OutlinedButton.icon(
-                              onPressed: () => context.push('/admin/role-users'),
+                              onPressed: () =>
+                                  context.push('/admin/role-users'),
                               icon: const Icon(Icons.edit, size: 20),
                               label: const Text('Ubah Role User'),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: AppColors.primary,
-                                side: const BorderSide(color: AppColors.primary),
-                                padding: const EdgeInsets.symmetric(vertical: 14),
+                                side: const BorderSide(
+                                  color: AppColors.primary,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -403,7 +415,11 @@ class _RoleManagementPageState extends State<RoleManagementPage> {
               color: (role['color'] as Color).withOpacity(0.1),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Icon(role['icon'] as IconData, color: role['color'] as Color, size: 24),
+            child: Icon(
+              role['icon'] as IconData,
+              color: role['color'] as Color,
+              size: 24,
+            ),
           ),
           title: Text(
             role['name'] as String,

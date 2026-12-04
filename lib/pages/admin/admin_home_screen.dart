@@ -1,8 +1,11 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wargaja/models/menu_item.dart';
+import 'package:wargaja/services/user_directory.dart';
 import 'package:wargaja/theme/app_colors.dart';
+import 'package:wargaja/utils/role_helper.dart';
 import 'package:wargaja/widgets/menu_tabs_section.dart';
 import 'package:wargaja/widgets/rukunin_app_bar.dart';
 import 'package:wargaja/widgets/welcome_role_card.dart';
@@ -19,6 +22,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   int _pendingCount = 0;
   int _kegiatanCount = 0;
   bool _loadingStats = true;
+  String _roleLabel = 'Admin';
 
   @override
   void initState() {
@@ -29,19 +33,36 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
   Future<void> _loadStats() async {
     setState(() => _loadingStats = true);
     try {
-      final usersSnap = await FirebaseFirestore.instance.collection('users').get();
+      final usersSnap = await FirebaseFirestore.instance
+          .collection('users')
+          .get();
       int warga = 0;
       int pending = 0;
+      String roleLabel = 'Admin';
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
       for (final doc in usersSnap.docs) {
         final data = doc.data();
-        final role = (data['role'] ?? 'resident').toString();
-        if (role == 'resident') warga++;
-        if (data['onboardingCompleted'] == false) pending++;
+        if (UserDirectory.isResident(data)) warga++;
+        if (UserDirectory.isPendingAccount(data)) pending++;
+        if (currentUid != null && doc.id == currentUid) {
+          final roleName = RoleHelper.getDisplayName(UserDirectory.role(data));
+          final rw = UserDirectory.text(data['rw'], '');
+          final rt = UserDirectory.text(data['rt'], '');
+          if (rw.isNotEmpty) {
+            roleLabel = '$roleName RW $rw';
+          } else if (rt.isNotEmpty) {
+            roleLabel = '$roleName RT $rt';
+          } else {
+            roleLabel = roleName;
+          }
+        }
       }
       // Try to count activities if collection exists
       int kegiatan = 0;
       try {
-        final actSnap = await FirebaseFirestore.instance.collection('activities').get();
+        final actSnap = await FirebaseFirestore.instance
+            .collection('activities')
+            .get();
         kegiatan = actSnap.docs.length;
       } catch (_) {
         kegiatan = 0;
@@ -52,6 +73,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         _totalWarga = warga;
         _pendingCount = pending;
         _kegiatanCount = kegiatan;
+        _roleLabel = roleLabel;
         _loadingStats = false;
       });
     } catch (e) {
@@ -71,9 +93,9 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
               child: Column(
                 children: [
-                  const WelcomeRoleCard(
+                  WelcomeRoleCard(
                     greeting: 'Selamat datang kembali!',
-                    role: 'Admin RW 05',
+                    role: _roleLabel,
                     icon: Icons.admin_panel_settings,
                   ),
                   const SizedBox(height: 20),
@@ -323,10 +345,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
               ),
               child: const Text(
                 'Lihat Semua',
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                ),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
           ],
